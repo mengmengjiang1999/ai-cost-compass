@@ -77,31 +77,31 @@
       "title": "Z.ai API",
       "url": "https://docs.z.ai/guides/overview/pricing",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     },
     "mif": {
       "title": "MiMo V2.6 Flash",
       "url": "https://mimo.mi.com/models/zh-CN/mimo-v2.6-flash",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     },
     "mip": {
       "title": "MiMo V2.6 Pro",
       "url": "https://mimo.mi.com/models/zh-CN/mimo-v2.6-pro",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     },
     "dstools": {
       "title": "DeepSeek 独立工具 API",
       "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     },
     "ztools": {
       "title": "Z.ai 内置搜索",
       "url": "https://docs.z.ai/guides/overview/pricing",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     }
   },
   "items": [
