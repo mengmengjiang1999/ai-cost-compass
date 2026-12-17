@@ -17,6 +17,21 @@ export function parse(id,html,items) {
     .replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;|\u200b/g,' ').replace(/\s+/g,' ')
   const compact=t.replace(/\s/g,'')
   switch(id){
+    case 'dstools': return [
+      match(compact,/SearchAPI（文字）每1,000次成功请求([\d.]+)元/),
+      match(compact,/FetchAPI每1,000次成功请求([\d.]+)元/)
+    ]
+    case 'ztools': return [[1000*match(compact.replace(/[|\\]/g,''),/WebSearch\$([\d.]+)\/use/)[0]]]
+    case 'zai': return items.map(x=>{
+      const line=t.replaceAll('\\','').split('| '+x.name+' |')[1]||''
+      const [input,cache,output]=match(line,/^ \$([\d.]+) \| \$([\d.]+) \| Limited-time Free \| \$([\d.]+) \|/)
+      return [input,output,cache]
+    })
+    case 'mif':
+    case 'mip': {
+      const [cache,input,output]=match(compact,/输入（缓存命中）[¥￥]([\d.]+)元\/百万tokens输入（缓存未命中）[¥￥]([\d.]+)元\/百万tokens输出[¥￥]([\d.]+)元\/百万tokens/i)
+      return [[input,output,cache]]
+    }
     case 'dsocr': return [match(compact,/OCRAPI每1,?000页([\d.]+)元/)]
     case 'vision': return [match(compact,/DocumentTextDetection0countto1,000count\$0\.00\(Free\)1,000countto5,000,000count\$([\d.]+?)5,000,000countandabove\$([\d.]+)/i)]
     case 'mistral': return [
@@ -95,9 +110,9 @@ export async function readTencent(url) {
   }
 }
 async function check(id,src) {
-  const items=catalog.items.filter(x=>x.source===id)
+  const items=[...catalog.items,...catalog.tools].filter(x=>x.source===id)
   try{
-    const body=id==='tx'?await readTencent(src.url):await get(src.url+(['gpt','gem','plus'].includes(id)?'.md':''))
+    const body=id==='tx'?await readTencent(src.url):await get(src.url+(['gpt','gem','plus','zai','ztools'].includes(id)?'.md':''))
     const rows=parse(id,body,items)
     validate(items,rows)
     items.forEach((item,i)=>{

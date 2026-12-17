@@ -12,7 +12,7 @@ test('完整目录、可用价格和来源',()=>{
    assert.ok(sources[x.source].url.startsWith('https://'))
    assert.ok([1,2,3,4].includes(x.prices.length))
    validate([x],[x.prices.concat(x.offpeak||[])])
-   assert.ok(price(x,x.kind==='ocr'?{...preset('ocr'),prior:1000}:{}).cost>0)
+   assert.ok(price(x,x.kind==='ocr'?{...preset('ocr'),flow:0,prior:1000}:{}).cost>0)
  }
 })
 test('峰谷分摊、缓存和汇率',()=>{
@@ -49,12 +49,12 @@ test('解析订阅月费、请求上限和 Markdown 报价',()=>{
  assert.deepEqual(parse('gpt','Standard | Short context input | Short context output | Short context cached input | gpt-6.3-astra | $8 | $40 | $0.4 |',[{name:'GPT-6.3 Astra'}]),[[8,40,.4]])
  assert.deepEqual(parse('gem','## Gemini 4 Carbon example Standard <table>Input price Not available $4.00 Output price (including thinking tokens) Not available $20.00 Context caching price Not available $0.20</table>'),[[4,20,.2]])
 })
-const pdf={...defaults,...preset('ocr'),files:1,pages:1000,currency:'USD'}
+const pdf={...defaults,...preset('ocr'),flow:0,byTotal:0,files:1,pages:1000,currency:'USD'}
 const vision=items.find(x=>x.source==='vision')
 const bill=params=>price(vision,{...pdf,...params})
 test('识别任务和文本方案互斥，单批不乘天数，分享参数还原',()=>{
  assert.equal(estimate(pdf,items).length,4)
- assert.equal(estimate(defaults,items).length,19)
+ assert.equal(estimate(defaults,items).length,24)
  assert.deepEqual(readParams(new URLSearchParams(pdf)),pdf)
  assert.equal(readParams('?scene=ocr&months=1').months,1)
  assert.equal(readParams('?scene=agent&months=0').months,1)
@@ -85,4 +85,37 @@ test('直接输入剩余页数不重复计算 PDF 份数',()=>{
  const batch=readParams('?scene=ocr&byTotal=1&totalPages=1234')
  assert.equal(usage(batch).pages,1234)
  assert.equal(usage({...batch,months:3,days:2}).pages,7404)
+})
+test('视觉转写和提取分别付费，可同模型、多模型或只提取',()=>{
+ const s=readParams('?scene=ocr&totalPages=1000&rate=7')
+ assert.equal(estimate(s,items).length,15*16)
+ assert.equal(estimate({...s,same:1},items).length,15)
+ const [row]=estimate({...s,scanModel:'mi1',readModel:'glm1'},items)
+ assert.equal(row.scan.cost,2.7)
+ assert.ok(Math.abs(row.read.cost-1.47)<1e-8)
+ assert.ok(Math.abs(row.cost-4.17)<1e-8)
+ assert.ok(estimate(s,items).every(x=>x.scan.imageInput))
+ assert.equal(estimate({...s,ratio:0,scanModel:'mi1',readModel:'glm1'},items)[0].scan.cost,0)
+ assert.equal(usage({...s,ratio:25,extractRatio:70}).reads,700)
+ assert.equal(readParams('?scene=ocr&byTotal=1&prior=0').flow,0)
+})
+test('DSH 缓存总量保持精度，工具回传与独立费用不重复计算',()=>{
+ const s=readParams('?scene=dsh&misses=1000000&hits=99000000&generated=250000&localCalls=100')
+ const model=items.filter(x=>x.id==='mi1')
+ const {tools}=JSON.parse(readFileSync(new URL('../site/prices.json',import.meta.url)))
+ const cost=values=>estimate({...s,...values},model,tools)[0]
+ assert.equal(cost({}).cost,3.48)
+ assert.ok(Math.abs(cost({replyTokens:100}).cost-3.49)<1e-8)
+ assert.equal(cost({zsearch:100,searches:1000,fetches:1000,customCalls:500}).fee,25)
+ assert.equal(cost({searches:1000,months:3}).fee,15)
+ assert.equal(cost({}).cached,99000000)
+ assert.equal(estimate(s,items).length,16)
+ const scan=readParams('?scene=ocr&searches=1000')
+ assert.equal(estimate(scan,items,tools)[0].fee,5)
+})
+test('MiMo、GLM 及工具官方价目解析',()=>{
+ assert.deepEqual(parse('mif','输入（缓存命中） ¥ 0.02元/百万 tokens 输入（缓存未命中）¥1元/百万 tokens 输出 ¥2元/百万 tokens'),[[1,2,0.02]])
+ assert.deepEqual(parse('zai','| GLM-5.3-Flash | $0.15 | $0.03 | Limited-time Free | $0.50 |',items.filter(x=>x.id==='glm1')),[[.15,.5,.03]])
+ assert.deepEqual(parse('ztools','| Web Search | $0.01 / use |'),[[10]])
+ assert.deepEqual(parse('dstools','Search API（文字） 每 1,000 次成功请求 5元 Fetch API 每 1,000 次成功请求 5元'),[[5],[5]])
 })

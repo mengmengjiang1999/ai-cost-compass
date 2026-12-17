@@ -72,6 +72,36 @@
       "url": "https://docs.mistral.ai/inference/pricing?currency=usd",
       "verified": "2026-12-17",
       "status": "ok"
+    },
+    "zai": {
+      "title": "Z.ai API",
+      "url": "https://docs.z.ai/guides/overview/pricing",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "mif": {
+      "title": "MiMo V2.6 Flash",
+      "url": "https://mimo.mi.com/models/zh-CN/mimo-v2.6-flash",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "mip": {
+      "title": "MiMo V2.6 Pro",
+      "url": "https://mimo.mi.com/models/zh-CN/mimo-v2.6-pro",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "dstools": {
+      "title": "DeepSeek 独立工具 API",
+      "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "ztools": {
+      "title": "Z.ai 内置搜索",
+      "url": "https://docs.z.ai/guides/overview/pricing",
+      "verified": "2026-12-17",
+      "status": "manual"
     }
   },
   "items": [
@@ -91,7 +121,8 @@
         1,
         4,
         0.02
-      ]
+      ],
+      "imageInput": true
     },
     {
       "id": "ds1",
@@ -109,7 +140,8 @@
         4.5,
         13.5,
         0.15
-      ]
+      ],
+      "imageInput": false
     },
     {
       "id": "qw2",
@@ -122,7 +154,8 @@
         30,
         null
       ],
-      "note": "华北 2（北京）· 按标准输入价估算，未抵扣缓存"
+      "note": "华北 2（北京）· 按标准输入价估算，未抵扣缓存",
+      "imageInput": true
     },
     {
       "id": "gpt3",
@@ -135,7 +168,8 @@
         0.5,
         0.01
       ],
-      "note": "Standard · 短上下文"
+      "note": "Standard · 短上下文",
+      "imageInput": true
     },
     {
       "id": "gpt4",
@@ -148,7 +182,8 @@
         5,
         0.05
       ],
-      "note": "Standard · 短上下文"
+      "note": "Standard · 短上下文",
+      "imageInput": true
     },
     {
       "id": "gpt5",
@@ -161,7 +196,8 @@
         10,
         0.1
       ],
-      "note": "Standard · 短上下文"
+      "note": "Standard · 短上下文",
+      "imageInput": true
     },
     {
       "id": "gpt6",
@@ -174,7 +210,8 @@
         40,
         0.4
       ],
-      "note": "Standard · 短上下文"
+      "note": "Standard · 短上下文",
+      "imageInput": true
     },
     {
       "id": "anth7",
@@ -187,7 +224,8 @@
         0.5,
         0.01
       ],
-      "note": "单次输入不超过 100K"
+      "note": "单次输入不超过 100K",
+      "imageInput": true
     },
     {
       "id": "anth8",
@@ -200,7 +238,8 @@
         10,
         0.1
       ],
-      "note": "标准推理"
+      "note": "标准推理",
+      "imageInput": true
     },
     {
       "id": "anth9",
@@ -213,7 +252,8 @@
         20,
         0.2
       ],
-      "note": "标准推理"
+      "note": "标准推理",
+      "imageInput": true
     },
     {
       "id": "gem10",
@@ -226,7 +266,8 @@
         20,
         0.2
       ],
-      "note": "标准文本推理 · 隐式缓存"
+      "note": "标准文本推理 · 隐式缓存",
+      "imageInput": true
     },
     {
       "id": "tx11",
@@ -373,6 +414,105 @@
         4
       ],
       "note": "标准 OCR 文字提取，未计入结构化标注等附加服务。"
+    },
+    {
+      "id": "glm1",
+      "source": "zai",
+      "name": "GLM-5.3-Flash",
+      "icon": "zhipu-color",
+      "currency": "USD",
+      "prices": [
+        0.15,
+        0.5,
+        0.03
+      ],
+      "imageInput": true,
+      "note": "Z.ai 国际站标准 API · 按量价"
+    },
+    {
+      "id": "glm2",
+      "source": "zai",
+      "name": "GLM-5.3-FlashX",
+      "icon": "zhipu-color",
+      "currency": "USD",
+      "prices": [
+        0.37,
+        1.25,
+        0.075
+      ],
+      "imageInput": true,
+      "note": "Z.ai 国际站标准 API · 按量价"
+    },
+    {
+      "id": "glm3",
+      "source": "zai",
+      "name": "GLM-5.4",
+      "icon": "zhipu-color",
+      "currency": "USD",
+      "prices": [
+        1.4,
+        4.4,
+        0.26
+      ],
+      "imageInput": true,
+      "note": "Z.ai 国际站标准 API · 按量价"
+    },
+    {
+      "id": "mi1",
+      "source": "mif",
+      "name": "MiMo V2.6 Flash",
+      "icon": "xiaomimimo",
+      "currency": "CNY",
+      "prices": [
+        1,
+        2,
+        0.02
+      ],
+      "imageInput": true,
+      "note": "小米国内标准 API · 不代表 Token Plan 实扣"
+    },
+    {
+      "id": "mi2",
+      "source": "mip",
+      "name": "MiMo V2.6 Pro",
+      "icon": "xiaomimimo",
+      "currency": "CNY",
+      "prices": [
+        3,
+        6,
+        0.025
+      ],
+      "imageInput": true,
+      "note": "小米国内标准 API · 不代表 Token Plan 实扣"
+    }
+  ],
+  "tools": [
+    {
+      "id": "searches",
+      "name": "DeepSeek 独立搜索",
+      "source": "dstools",
+      "prices": [
+        5
+      ],
+      "currency": "CNY"
+    },
+    {
+      "id": "fetches",
+      "name": "DeepSeek 独立抓取",
+      "source": "dstools",
+      "prices": [
+        5
+      ],
+      "currency": "CNY"
+    },
+    {
+      "id": "zsearch",
+      "name": "Z.ai 联网搜索",
+      "source": "ztools",
+      "prices": [
+        10
+      ],
+      "currency": "USD"
     }
   ]
 }

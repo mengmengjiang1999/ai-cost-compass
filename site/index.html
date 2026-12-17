@@ -20,12 +20,29 @@
       <h3>使用场景</h3><div id="scenes" class="grid"></div>
       <div id="sliders"></div>
       <div id="ocrPanel" hidden>
+        <h3>计费方式</h3>
+        <div id="flow"><button data-flow="1">两步按 Token</button><button data-flow="0">仅按页 OCR</button></div>
         <h3>PDF 处理量</h3>
         <div id="basis"><button data-mode="0">按文件估算</button><button data-mode="1">直接填页数</button></div>
         <div class="ocr-fields"></div>
-        <p class="tip">想估算正在运行的任务，选「直接填页数」并输入剩余页数。</p>
+        <p class="tip" id="flowTip">两个比例都按总页数计算。已经转写完的 PDF，可把转写比例设为 0，只算后续提取。</p>
+        <div id="ocrPeak"><p class="tip">高峰比例仅影响 DeepSeek 的分时价格。</p></div>
         <p class="tip">仅当流程能跳过已有文字层的页面时，才调低识别比例。本站不上传或处理文件。</p>
       </div>
+      <div id="session" hidden>
+        <h3>DSH 用量汇总</h3>
+        <p class="tip">按会话或单月累计，示例可修改。未缓存输入和缓存读取分开填，已计入的工具回传不用再加。</p>
+        <div class="ocr-fields" id="sessionFields"></div>
+      </div>
+      <details id="toolPanel">
+        <summary>工具调用费用 <small id="toolSubtotal"></small></summary>
+        <p class="tip" id="toolBasis"></p>
+        <div class="ocr-fields" id="localFields"></div>
+        <p class="tip">Bash、读图和文件操作默认无独立服务费。仅当输入未含回传时，填写每次额外 Token，按未缓存输入计费。</p>
+        <h3>另外收费的工具</h3>
+        <div class="ocr-fields" id="paidFields"></div>
+        <p class="tip">只填独立收费次数。DeepSeek 模型内置搜索和抓取本身免费，返回内容计入输入。自定义工具请按账单调整千次价格。默认 ¥16 参考<a href="https://mimo.mi.com/platform/docs/zh-CN/price" target="_blank" rel="noopener">小米国内联网服务 ↗</a>，此示例价为手动设置。</p>
+      </details>
       <details id="advanced"><summary>高级参数</summary><div class="fields"></div></details>
     </aside>
     <section>
@@ -33,12 +50,22 @@
       <select aria-label="统计周期" id="months"><option id="once" value="0" hidden>本批任务</option><option value="1">每月</option><option value="3">每季度</option><option value="12">每年</option></select>
       <select aria-label="货币" id="currency"><option value="CNY">¥ CNY</option><option value="USD">$ USD</option></select>
       <button id="share" title="复制当前参数链接" aria-label="复制当前参数链接"></button></div></div>
+      <div id="pipeline" hidden>
+        <div class="steps">
+          <div class="card stage" id="scanStage"></div>
+          <div class="card stage" id="readStage"></div>
+        </div>
+        <div class="pipeline-note"><label><input type="checkbox" id="same">两步用同一模型</label>
+        <span>示例用量，可按账单中的每页平均 Token 修改。</span></div>
+      </div>
       <div class="stats" aria-live="polite"></div>
       <div class="card board">
-        <div class="heading filters"><div id="tabs"></div>
+        <div class="heading filters"><div id="tabs"></div><strong id="pairCount" hidden></strong>
         <select aria-label="排序方式" id="sort"><option value="up">费用从低到高</option><option value="down">费用从高到低</option></select></div>
         <div class="tablehead"><span>方案名称</span><span>计费方式</span><span>费用对比</span><span id="costhead">预估月费</span></div>
+        <div class="pairHeader" hidden><span>① 视觉转写</span><span>② 文本提取</span><span>合计费用</span></div>
         <div id="rows"></div>
+        <button id="showAll" hidden>展开全部组合</button>
         <div class="foot" id="note"></div>
       </div>
     </section>

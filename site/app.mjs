@@ -1,7 +1,8 @@
-import {defaults,limits,scenes,preset,readParams,usage,estimate} from './calc.mjs'
+import {defaults,limits,scenes,preset,readParams,usage,estimate,toolUsage,modelChoices} from './calc.mjs'
 const $=q=>document.querySelector(q)
 const paths={
  ocr:'M4 7V4h4m8 0h4v3M4 17v3h4m8 0h4v-3M8 8h8M3 12h18M8 16h6',
+ dsh:'M3 4h18v16H3zM6 8l4 4-4 4m7 0h5',
  code:'M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18',
  chat:'M21 11a9 9 0 0 1-13 8L3 21l1-5A9 9 0 1 1 21 11ZM8 11h.1m4 0h.1m4 0h.1',
  write:'M14 5l5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15Z',
@@ -20,11 +21,11 @@ const db=await fetch('prices.json',{cache:'no-cache'}).then(r=>r.json()).catch((
   $('#stamp').textContent='价格读取失败，请刷新'
   throw Error('未能读取价格表')
 })
-let s=readParams(location.search), tab='all'
+let s=readParams(location.hash.startsWith('#scene=')?location.hash.slice(1):location.search), tab='all'
 const kinds={all:'全部方案',api:'API 按量',coding:'Coding Plan',sub:'个人订阅',ocr:'按页计费'}
 const sym=c=>c==='USD'?'$':'¥'
 const fmt=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:5})
-const money=(n,c=s.currency)=>n>0&&n<0.01?'＜'+sym(c)+'0.01':sym(c)+n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})
+const money=(n,c=s.currency)=>n>0&&n<0.01?'＜'+sym(c)+'0.01':sym(c)+(Math.round((n+Number.EPSILON)*1e8)/1e8).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})
 const tokens=n=>n>=1e6?fmt(+(n/1e6).toFixed(2))+'M':n>=1000?fmt(+(n/1000).toFixed(1))+'K':fmt(n)
 const logo=x=>`<img width="25" height="25" src="icons/${x.icon}.svg" alt="">`
 const timeText='北京时间周一至周五 9–12 点、14–18 点为 DeepSeek 高峰，法定节假日除外。其他时间按空闲价。'
@@ -32,18 +33,100 @@ const steps={asks:['每天提问','次'],days:['每月使用','天'],hours:['每
 const fields={calls:'每次提问的模型调用次数',input:'每次调用输入 Token',output:'每次调用输出 Token',cache:'输入缓存命中率 (%)',rate:'美元兑人民币参考汇率'}
 function number(k,label){
  const [min,max]=limits[k]
- return `<input type="number" id="${k}" min="${min}" max="${max}" step="${k==='rate'?0.01:1}" aria-label="${label}" data-field="${k}">`
+ return `<input type="number" id="${k}" min="${min}" max="${max}" step="${['rate','perThousand'].includes(k)?0.01:1}" aria-label="${label}" data-field="${k}">`
 }
 $('#sliders').innerHTML=Object.entries(steps).map(([k,[label,unit]])=>`<div class="slider"><label for="${k}">${label}<span>${number(k,label)} ${unit}</span></label><input aria-label="${label}滑块" type="range" min="${limits[k][0]}" max="${limits[k][1]}" data-range="${k}"></div>`).join('')+'<p class="tip">'+timeText+'</p>'
 $('.fields').innerHTML=Object.entries(fields).map(([k,label])=>`<label>${label}${number(k,label)}</label>`).join('')+'<p class="tip">预设仅作示例。按账单填写平均值，输出应包含计费的思考 Token。汇率可手动调整。</p>'
-const pdfFields={totalPages:'本批总页数',files:'本批 PDF 份数',pages:'每份平均页数',ratio:'需识别页数占比 (%)',prior:'Google 本月已用页数'}
+const pdfFields={totalPages:'本批总页数',files:'本批 PDF 份数',pages:'每份平均页数',ratio:'需识别页数占比 (%)',extractRatio:'需提取内容的页数 (%)',prior:'Google 本月已用页数'}
 $('.ocr-fields').innerHTML=Object.entries(pdfFields).map(([k,label])=>`<label><span id="title-${k}">${label}</span>${number(k,label)}</label>`).join('')
+const choices=modelChoices(db.items)
+const formRows=fields=>Object.entries(fields).map(([k,label])=>`<label><span id="title-${k}">${label}</span>${number(k,label)}</label>`).join('')
+for(const [key,title,desc] of [['scan','视觉转写','图片及提示词 → OCR 文本'],['read','文本提取','转写文本及提示词 → 提取结果']]){
+ const options=choices[key]
+ const field=key+'Model'
+ $('#'+key+'Stage').innerHTML=`<h3>${key==='scan'?'①':'②'} ${title}</h3><small>${desc}</small>
+  <select id="${field}" aria-label="${title}模型"><option value="all">全部 ${options.length} 款模型</option>
+  ${options.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('')}</select>
+  <div class="tokenFields">${['In','Out'].map((part,i)=>{
+    const label='每页'+(i?'输出':'输入')+' Token'
+    return '<label>'+label+number(key+part,title+label)+'</label>'
+  }).join('')}</div>`
+ $('#'+field).onchange=e=>{s[field]=e.target.value;sync()}
+}
+$('#sessionFields').innerHTML=formRows({misses:'未缓存输入 + 缓存写入',hits:'缓存读取 Token',generated:'输出 Token'})
+$('#localFields').innerHTML=formRows({localCalls:'本地工具调用次数',replyTokens:'每次额外输入 Token'})
+$('#paidFields').innerHTML=formRows(Object.fromEntries(db.tools.map(x=>[x.id,x.name+'（次）'])))+
+ formRows({customCalls:'其他计费调用（次）',perThousand:'自定义价（元 / 千次）'})
+$('#toolPanel').insertAdjacentHTML('beforeend','<div class="tip">'+db.tools.map(x=>x.name+' '+sym(x.currency)+x.prices[0]+' / 千次'+(stale(db.sources[x.source])?' · 待核验':'')).join('<br>')+'</div>')
+$('.fields').insertAdjacentHTML('beforeend','<div id="stageCache" class="ocr-fields">'+formRows({scanCache:'转写输入缓存命中率 (%)',readCache:'提取输入缓存命中率 (%)'})+'</div>')
+const peakSlider=$('#peak').closest('.slider')
+let expanded=false
+$('#flow').onclick=e=>{if(e.target.dataset.flow){s.flow=Number(e.target.dataset.flow);sync()}}
+$('#same').onchange=e=>{s.same=Number(e.target.checked);sync()}
+$('#showAll').onclick=()=>{expanded=true;render()}
+function syncPipeline(ocr){
+ const pair=ocr&&s.flow, session=s.scene==='dsh'
+ $('#session').hidden=!session
+ $('#pipeline').hidden=$('#stageCache').hidden=$('#flowTip').hidden=!pair
+ $('#ocrPeak').hidden=!pair
+ $('#title-prior').parentNode.hidden=!!pair
+ $('#title-ratio').textContent=pair?'需视觉转写的页数 (%)':'需识别页数占比 (%)'
+ $('#title-extractRatio').parentNode.hidden=!pair
+ for(const el of document.querySelectorAll('#flow button'))el.setAttribute('aria-pressed',Number(el.dataset.flow)===s.flow)
+ $('#same').checked=!!s.same
+ for(const k of ['scanModel','readModel']){
+   const sel=$('#'+k)
+   if(![...sel.options].some(o=>o.value===s[k]))s[k]='all'
+   sel.disabled=k==='readModel'&&!!s.same
+   sel.value=sel.disabled?s.scanModel:s[k]
+ }
+ const host=session?$('#session'):pair?$('#ocrPeak'):$('#sliders')
+ if(peakSlider.parentNode!==host)host.insertBefore(peakSlider,host.querySelector('.tip'))
+ $('#toolBasis').textContent=(s.months?'以下按每月次数填写，随周期累加。':'以下按本批累计次数填写。')+
+  (pair?'额外输入按第二步模型计价。':'仅按量模型计算额外输入费。')
+}
+function toolText(row){
+ const usage=toolUsage(s,db.tools)
+ const parts=usage.lines.map(x=>x.name+' '+fmt(x.count)+' 次 × '+sym(x.currency)+x.prices[0]+' / 千次 = '+money(x.fee))
+ if(usage.extra)parts.push('工具额外回传 '+fmt(usage.extra)+' Token · '+(row.rates||row.read?money(row.extraCost):'该方案不另计输入费'))
+ return parts.length?'<p>'+parts.join('<br>')+'</p>':''
+}
+function stageInfo(x,n,title){
+ const price=(count,rate)=>money(count*rate/1e6,x.currency)
+ return `<div><strong>${title} · ${x.name}</strong>
+ <p>${fmt(n)} 页 · 普通输入 ${fmt(x.input-x.cached)} Token（${price(x.input-x.cached,x.rates[0])}），缓存读取 ${fmt(x.cached)} Token（${price(x.cached,x.rates[2])}），输出 ${fmt(x.output)} Token（${price(x.output,x.rates[1])}）</p>
+ <p>${rates(x)} · ${x.note}</p>${source(x.source)}</div>`
+}
+function renderPairs(u,list,period,tool){
+ const best=list[0],rows=$('#sort').value==='down'?[...list].reverse():list
+ const max=list.at(-1).cost||1
+ const total=best.scan.input+best.scan.output+best.read.input+best.read.output+tool.extra
+ const ties=list.filter(x=>x.cost===best.cost).length
+ $('.stats').innerHTML=stat('ocr','PDF 总量',fmt(u.total)+' <em>页</em>','转写 '+fmt(u.pages)+' · 提取 '+fmt(u.reads))+
+   stat('token','两步用量',tokens(total)+' <em>Tokens</em>','含工具额外输入 '+tokens(tool.extra))+
+   stat('api',s.months?'最低'+period+'费':'本批最低费用',money(best.cost),ties>1?ties+' 组并列最低':'含独立工具费 '+money(tool.fee))
+ $('#pairCount').textContent=list.length+' 种组合 · 两步总费用'
+ $('#rows').innerHTML=rows.slice(0,expanded?rows.length:12).map(x=>{
+   const part=m=>`<div class="name">${logo(m)}<div>${m.name}<small>${money(m.cost)}${stale(db.sources[m.source])?' · 价格待核验':''}</small></div></div>`
+   return `<details class="row pair"><summary>${part(x.scan)}${part(x.read)}
+   <div class="sum"><strong>${money(x.cost)}</strong><div class="track"><i style="width:${100*x.scan.cost/max}%"></i><i style="width:${100*x.read.cost/max}%"></i><i style="width:${100*(x.fee+x.extraCost)/max}%"></i></div></div>${icon('right')}</summary>
+   <div class="breakdown">${stageInfo(x.scan,u.pages,'视觉转写')}${stageInfo(x.read,u.reads,'文本提取')}${toolText(x)}
+   <p>合计 ${money(x.cost)} · 转写 ${money(x.scan.cost)} + 提取 ${money(x.read.cost)} + 工具及额外输入 ${money(x.fee+x.extraCost)}</p></div></details>`
+ }).join('')
+ $('#showAll').hidden=expanded||rows.length<=12
+ $('#showAll').textContent='查看全部 '+rows.length+' 种组合'
+ $('#note').textContent='蓝色为转写，绿色为提取，橙色为工具及额外输入。各模型按相同 Token 用量比较，实际分词和图片计量会有差异。按标准 API 价，1 USD ≈ '+s.rate+' CNY。'
+}
+
 const daysSlider=$('#days').closest('.slider')
 function syncScene(){
  const ocr=s.scene==='ocr'
- $('#once').hidden=!ocr
+ const session=s.scene==='dsh'
+ syncPipeline(ocr)
+ $('#once').hidden=!(ocr||session)
+ $('#once').textContent=session?'本次会话':'本批任务'
  $('#ocrPanel').hidden=!ocr
- $('#sliders').hidden=ocr
+ $('#sliders').hidden=ocr||session
  for(const el of document.querySelectorAll('#basis button')) el.setAttribute('aria-pressed',Number(el.dataset.mode)===s.byTotal)
  $('#title-totalPages').textContent=s.months?'每天总页数':'本批总页数'
  $('#title-totalPages').parentNode.hidden=!s.byTotal
@@ -52,8 +135,8 @@ function syncScene(){
  $('#title-prior').textContent=s.months?'Google 每月其他用量（页）':'Google 本月已用页数'
  const anchor=ocr&&s.months?$('#title-pages').parentNode:$('#asks').closest('.slider')
  if(anchor.nextElementSibling!==daysSlider) anchor.after(daysSlider)
- for(const label of document.querySelectorAll('.fields label')) label.hidden=ocr&&!label.contains($('#rate'))
- $('.fields .tip').hidden=ocr
+ for(const label of document.querySelectorAll('.fields > label')) label.hidden=(ocr||session)&&!label.contains($('#rate'))
+ $('.fields .tip').hidden=ocr||session
 }
 $('#scenes').innerHTML=Object.entries(scenes).map(([k,o])=>`<button data-scene="${k}">${icon(k)}${o.label}</button>`).join('')
 $('#tabs').innerHTML=Object.entries(kinds).map(([k,title])=>`<button data-tab="${k}">${title}</button>`).join('')
@@ -61,7 +144,7 @@ $('#share').innerHTML=icon('link')
 $('#github').innerHTML=icon('github')
 $('#usageTitle').insertAdjacentHTML('afterbegin',icon('sliders'))
 $('#reset').insertAdjacentHTML('afterbegin',icon('reset'))
-const stale=src=>src.status==='review'||Date.now()-Date.parse(src.verified+'T00:00:00+08:00')>3*864e5
+function stale(src){return src.status==='review'||Date.now()-Date.parse(src.verified+'T00:00:00+08:00')>3*864e5}
 const pending=Object.values(db.sources).filter(stale).length
 $('#stamp').textContent=db.checked+' 已检查'+(pending?' · '+pending+' 项待核验':'')
 $('#stamp').classList.toggle('warn',!!pending)
@@ -87,9 +170,17 @@ function ocrStats(u,list,period){
  stat('card','Google 免费用量',fmt(free*u.cycles)+' <em>页</em>','本次用量中可抵扣的页数')
 }
 function render(){
- const u=usage(s), list=estimate(s,db.items)
+ const u=usage(s), list=estimate(s,db.items,db.tools)
  const ocr=s.scene==='ocr'
  const period={0:'本批',1:'月',3:'季度',12:'年'}[s.months]
+ const pair=!!(ocr&&s.flow), tool=toolUsage(s,db.tools)
+ $('#toolSubtotal').textContent=tool.fee?' + '+money(tool.fee):''
+ $('#tabs').hidden=ocr
+ $('.filters').classList.toggle('pdf',ocr&&!pair)
+ $('.tablehead').hidden=pair
+ $('.pairHeader').hidden=$('#pairCount').hidden=!pair
+ $('#showAll').hidden=true
+ if(pair){tab='all';return renderPairs(u,list,period,tool)}
  const plan=ocr?null:list.find(x=>x.kind!=='api'&&!x.reason)
  if(ocr){
    $('.stats').innerHTML=ocrStats(u,list,period)
@@ -97,13 +188,12 @@ function render(){
    const first=list.find(x=>x.kind==='api')
    const ties=list.filter(x=>x.kind==='api'&&x.cost===first.cost).length
    const last=plan?stat('card','最低订阅月费'.replace('月',period),money(plan.cost),plan.name+(plan.kind==='sub'?' · 额度待确认':'')):
-     stat('card','模型调用次数',fmt(u.calls),'按 API 方式计算')
-   $('.stats').innerHTML=stat('token','预计'+period+'用量',tokens(u.input+u.output)+' <em>Tokens</em>','输入 '+tokens(u.input)+' · 输出 '+tokens(u.output))+
-   stat('api','最低 API '+period+'费',money(first.cost),first.name+(ties>1?' 等 '+ties+' 款并列':''))+last
+     s.scene==='dsh'?stat('card','输入缓存命中率',(u.input?100*u.cached/u.input:0).toFixed(2)+'%',fmt(s.localCalls*(s.months||1))+' 次本地工具'):
+   stat('card','模型调用次数',fmt(u.calls),'按 API 方式计算')
+   $('.stats').innerHTML=stat('token',s.scene==='dsh'&&!s.months?'会话总用量':'预计'+period+'用量',tokens(u.input+u.output+tool.extra)+' <em>Tokens</em>','输入 '+tokens(u.input+tool.extra)+' · 输出 '+tokens(u.output))+
+   stat('api',s.scene==='dsh'&&!s.months?'最低会话费用':'最低 API '+period+'费',money(first.cost),first.name+(ties>1?' 等 '+ties+' 款并列':''))+last
  }
  $('#costhead').textContent=s.months?'预估'+period+'费':'本批费用'
- $('#tabs').hidden=ocr
- $('.filters').classList.toggle('pdf',ocr)
  if(ocr) tab='all'
  for(const el of document.querySelectorAll('[data-tab]')){
    const k=el.dataset.tab
@@ -118,6 +208,10 @@ function render(){
    const info=ocr?sym(x.currency)+x.prices[0]+' / 千页'+(x.source==='vision'?' · 阶梯价':''):x.reason?'预计超出'+x.reason+'额度':x.kind==='sub'?'额度待确认':x.kind==='coding'?'预计额度内':''
    return `<details class="row ${x.kind}"><summary><div class="name">${logo(x)}<div>${x.name}${info?'<small class="'+(x.reason?'warn':'')+'">'+info+'</small>':''}${stale(db.sources[x.source])?'<small class="warn">价格待核验</small>':''}</div></div><span><b>${kinds[x.kind]}</b></span><div class="track"><div style="width:${x.cost/max*100}%"></div></div><strong>${money(x.cost)}</strong>${icon('right')}</summary><div class="breakdown">${breakdown(x,u,plan)}</div></details>`
  }).join('')
+ if(s.scene==='dsh'){
+   $('#note').textContent='按会话总 Token 套用公开 API 单价。仅对比同等用量，不代表第三方渠道或套餐实扣。含独立工具费 '+money(tool.fee)+'。长上下文、缓存写入与其他附加费未另计。'
+   return
+ }
  $('#note').textContent=ocr?'按实际送识别的页数估算，点击方案查看分档单价。未含存储、传输和后续模型处理费。1 USD ≈ '+s.rate+' CNY。':'点击方案查看单价与明细。按月续订，超额套餐置底，仅列基础费用。1 USD ≈ '+s.rate+' CNY（可在高级参数修改）。'
 }
 function source(id){
@@ -141,22 +235,22 @@ function breakdown(x,u,plan){
    const [i,o,c]=x.parts.map(n=>money(n,x.currency))
    text='普通输入 '+i+' + 输出 '+o+' + 缓存读取 '+c+' ≈ '+money(x.original,x.currency)
    if(x.offpeak)text+='（高峰占 '+s.peak+'%）'
-   if(plan){
-     const threshold=plan.cost/x.cost*s.asks
+   if(plan&&x.cost>x.fee+x.extraCost){
+     const threshold=(plan.cost-plan.fee)/(x.cost-x.fee-x.extraCost)*s.asks
      text+='<br>其余参数不变，每天约 '+fmt(+threshold.toFixed(2))+' 次提问时，API 费用与 '+plan.name+' 基础月费相当。仅比较金额，需另查套餐额度和可用模型。'
    }
  }else if(x.kind==='coding'){
    text='预计每 5 小时 / 最忙一周 / 每月调用 '+u.windows.map(fmt).join(' / ')+' 次。'+(x.reason?'套餐预计不足，超出部分未计价。':'按每天均匀调用估算，集中使用可能超额。')
  }else text='仅比较基础月费，无法从 Token 数推算订阅额度。超额用量和附赠权益未折算。'
- return `<p>${x.note}</p><p>${rates(x)}</p><p>${text}</p>${source(x.source)}`
+ return `<p>${x.note}</p><p>${rates(x)}</p><p>${text}</p>${toolText(x)}${source(x.source)}`
 }
-$('aside').oninput=e=>{
+document.addEventListener('input',e=>{
  const k=e.target.dataset.range||e.target.dataset.field
  if(!k||!e.target.validity.valid||!e.target.value)return
  s[k]=Number(e.target.value)
  sync()
-}
-$('aside').addEventListener('focusout',e=>{
+})
+document.addEventListener('focusout',e=>{
  if(e.target.dataset.field)e.target.value=s[e.target.dataset.field]
 })
 $('#basis').onclick=e=>{
@@ -169,6 +263,7 @@ $('#basis').onclick=e=>{
 $('#scenes').onclick=e=>{
  const el=e.target.closest('button')
  if(el&&s.scene!==el.dataset.scene){
+   tab='all'
    if(!s.months)s.months=1
    Object.assign(s,preset(el.dataset.scene))
    sync()
@@ -179,11 +274,17 @@ $('#sort').onchange=render
 $('#months').onchange=e=>{s.months=Number(e.target.value);sync()}
 $('#currency').onchange=e=>{s.currency=e.target.value;render()}
 $('#reset').onclick=()=>{
- s={...defaults};tab='all';$('#sort').value='up'
+ s={...defaults};tab='all';expanded=false;$('#sort').value='up'
  history.replaceState(null,'',location.pathname);sync()
 }
 $('#share').onclick=async()=>{
- const url=location.origin+location.pathname+'?'+new URLSearchParams(s)
+ const params=new URLSearchParams({scene:s.scene})
+ const baseline={...defaults,...preset(s.scene)}
+ const inactive=s.scene==='dsh'?[]:['misses','hits','generated']
+ for(const [key,value] of Object.entries(s)){
+   if(key!=='scene'&&!inactive.includes(key)&&(value!==baseline[key]||key==='months'||key==='flow'))params.set(key,value)
+ }
+ const url=location.origin+location.pathname+'#'+params
  try{await navigator.clipboard.writeText(url);$('#toast').textContent='已复制当前用量和参数链接';setTimeout(()=>$('#toast').textContent='',2500)}
  catch{prompt('复制参数链接',url)}
 }
@@ -195,8 +296,13 @@ function show(title,content){
 }
 $('#prices').onclick=$('#sources').onclick=$('#stamp').onclick=()=>show('价格数据',
  '<p>北京时间每天 08:23 计划检查已有型号和套餐。若来源不可访问、结构改变或价格异常，沿用上次核验值。新型号需人工收录。</p>'+
- Object.keys(db.sources).map(id=>'<article>'+source(id)+[...estimate(defaults,db.items),...estimate({...defaults,...preset('ocr')},db.items)].filter(x=>x.source===id).map(x=>'<p><strong>'+x.name+'</strong><br>'+rates(x)+'</p>').join('')+'</article>').join(''))
-$('#help').onclick=()=>show('计算说明',s.scene==='ocr'?`
+ Object.keys(db.sources).map(id=>'<article>'+source(id)+db.tools.filter(x=>x.source===id).map(x=>'<p>'+x.name+' '+sym(x.currency)+x.prices[0]+' / 千次</p>').join('')+[...estimate(defaults,db.items),...estimate({...defaults,...preset('ocr'),flow:0},db.items)].filter(x=>x.source===id).map(x=>'<p><strong>'+x.name+'</strong><br>'+rates(x)+'</p>').join('')+'</article>').join(''))
+$('#help').onclick=()=>show('计算说明',s.scene==='dsh'?`
+<h3>按 DSH 会话统计</h3><p>累加每条 assistant/message 的 usage。未缓存输入填 inputTokens 加 cacheWriteTokens，缓存读取填 cacheReadTokens，输出填 outputTokens。totalTokens 已含这些项，请勿重复加入。其他平台若输入数包含缓存，请先扣减缓存。</p>
+<p>使用总量只比较公开 API 价，不代表 Token Plan、转发服务或其他订阅实扣。按单月模拟时，各月重复相同用量。DeepSeek 用高峰比例加权。未单独加收缓存写入溢价。工具已回传的内容通常在输入账单里，无需重复计入。</p>`:s.scene==='ocr'&&s.flow?`
+<h3>视觉转写 + 文本提取</h3><p>两步分别计算实际页数 ×（每页输入量 × 输入单价 + 每页输出量 × 输出单价）。转写输出重新送入模型时，按第二步输入再计一次。两步独立设置用量和缓存命中率，最后加入工具费。</p>
+<p>第一步输入应包含图像折算的 Token、提示词与上下文。第二步输入包括转写文本和提取指令。按实际调用记录将计费 Token 除以对应处理页数，包含重试和计费思考。切勿把已计入账单的工具回传再相加。</p>
+<p>两步比例都以 PDF 总页数为基数。按月向上取整，季度与年度累加相同月份。仅比较按量 API 标准短上下文价，分词、图片折算、长上下文和写缓存附加费可能导致实际差异。汇率可改。</p>`:s.scene==='ocr'?`
 <h3>PDF 转文本</h3>
 <p>总页数可以直接填写，也可按份数乘以每份平均页数计算。待识别页数等于总页数乘以需识别页数占比，向上取整。按月计算时还要乘以每月处理天数，再向上取整。季度和年度假设每月工作量相同。</p>
 <p>默认所有页面均送识别。若本地程序先提取文字层，仅将扫描页送 OCR，可按扫描页实际占比调整。重试时请把重复计费的页数也算进去。</p>
