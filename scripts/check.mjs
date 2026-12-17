@@ -68,10 +68,22 @@ export async function readTencent(url) {
   const {chromium}=await import('playwright-core')
   const browser=await chromium.launch({channel:'chrome',chromiumSandbox:true})
   try {
-    const page=await browser.newPage()
-    await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000})
-    await page.getByText('原价',{exact:true}).first().waitFor({timeout:20000})
-    return await page.locator('body').innerText()
+    const page=await browser.newPage({locale:'zh-CN',timezoneId:'Asia/Shanghai'})
+    for(let attempt=1;attempt<=2;attempt++){
+      try{
+        const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000})
+        if(!response?.ok()) throw Error('腾讯云文档 HTTP '+response?.status())
+        await page.waitForFunction(()=>{
+          const content=document.body?.innerText||''
+          return content.includes('原价') && content.includes('每订阅月')
+        },null,{timeout:35000})
+        return await page.locator('body').innerText()
+      }catch(error){
+        if(attempt===2) throw error
+        console.log('腾讯云文档未加载完整，稍后重试')
+        await new Promise(resolve=>setTimeout(resolve,3000))
+      }
+    }
   } finally {
     await browser.close()
   }
