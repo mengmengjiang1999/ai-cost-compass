@@ -1,0 +1,311 @@
+{
+  "checked": "2026-12-17",
+  "sources": {
+    "ds": {
+      "title": "DeepSeek API",
+      "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "qw": {
+      "title": "阿里云百炼 API",
+      "url": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "gpt": {
+      "title": "OpenAI API",
+      "url": "https://developers.openai.com/api/docs/pricing",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "anth": {
+      "title": "Claude API",
+      "url": "https://claude.com/pricing",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "gem": {
+      "title": "Google Gemini API",
+      "url": "https://aistudio.google.com/docs/pricing",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "tx": {
+      "title": "腾讯云 Coding Plan",
+      "url": "https://cloud.tencent.com/document/product/1823/130092",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "ali": {
+      "title": "阿里云 Coding Plan",
+      "url": "https://help.aliyun.com/zh/model-studio/coding-plan",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "plus": {
+      "title": "ChatGPT 与 Codex",
+      "url": "https://learn.chatgpt.com/docs/pricing",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "pro": {
+      "title": "Claude 个人版",
+      "url": "https://claude.com/pricing",
+      "verified": "2026-12-17",
+      "status": "manual"
+    }
+  },
+  "items": [
+    {
+      "id": "ds0",
+      "source": "ds",
+      "name": "DeepSeek V4.1 Flash",
+      "icon": "deepseek-color",
+      "currency": "CNY",
+      "prices": [
+        2,
+        8,
+        0.04
+      ],
+      "note": "deepseek-flash · 北京时间分时计费",
+      "offpeak": [
+        1,
+        4,
+        0.02
+      ]
+    },
+    {
+      "id": "ds1",
+      "source": "ds",
+      "name": "DeepSeek V4 Pro",
+      "icon": "deepseek-color",
+      "currency": "CNY",
+      "prices": [
+        9,
+        27,
+        0.3
+      ],
+      "note": "deepseek-v4-pro · 北京时间分时计费",
+      "offpeak": [
+        4.5,
+        13.5,
+        0.15
+      ]
+    },
+    {
+      "id": "qw2",
+      "source": "qw",
+      "name": "Qwen4 Max",
+      "icon": "qwen-color",
+      "currency": "CNY",
+      "prices": [
+        10,
+        30,
+        null
+      ],
+      "note": "华北 2（北京）· 按标准输入价估算，未抵扣缓存"
+    },
+    {
+      "id": "gpt3",
+      "source": "gpt",
+      "name": "GPT-6 Luna",
+      "icon": "openai",
+      "currency": "USD",
+      "prices": [
+        0.1,
+        0.5,
+        0.01
+      ],
+      "note": "Standard · 短上下文"
+    },
+    {
+      "id": "gpt4",
+      "source": "gpt",
+      "name": "GPT-6.1 Terra",
+      "icon": "openai",
+      "currency": "USD",
+      "prices": [
+        1,
+        5,
+        0.05
+      ],
+      "note": "Standard · 短上下文"
+    },
+    {
+      "id": "gpt5",
+      "source": "gpt",
+      "name": "GPT-6.2 Sol",
+      "icon": "openai",
+      "currency": "USD",
+      "prices": [
+        2,
+        10,
+        0.1
+      ],
+      "note": "Standard · 短上下文"
+    },
+    {
+      "id": "gpt6",
+      "source": "gpt",
+      "name": "GPT-6.3 Astra",
+      "icon": "openai",
+      "currency": "USD",
+      "prices": [
+        8,
+        40,
+        0.4
+      ],
+      "note": "Standard · 短上下文"
+    },
+    {
+      "id": "anth7",
+      "source": "anth",
+      "name": "Claude Haiku 5.5",
+      "icon": "claude-color",
+      "currency": "USD",
+      "prices": [
+        0.1,
+        0.5,
+        0.01
+      ],
+      "note": "单次输入不超过 100K"
+    },
+    {
+      "id": "anth8",
+      "source": "anth",
+      "name": "Claude Sonnet 5.5",
+      "icon": "claude-color",
+      "currency": "USD",
+      "prices": [
+        2,
+        10,
+        0.1
+      ],
+      "note": "标准推理"
+    },
+    {
+      "id": "anth9",
+      "source": "anth",
+      "name": "Claude Opus 5.5",
+      "icon": "claude-color",
+      "currency": "USD",
+      "prices": [
+        4,
+        20,
+        0.2
+      ],
+      "note": "标准推理"
+    },
+    {
+      "id": "gem10",
+      "source": "gem",
+      "name": "Gemini 4 Carbon",
+      "icon": "gemini-color",
+      "currency": "USD",
+      "prices": [
+        4,
+        20,
+        0.2
+      ],
+      "note": "标准文本推理 · 隐式缓存"
+    },
+    {
+      "id": "tx11",
+      "source": "tx",
+      "name": "腾讯云 Coding Plan Lite",
+      "icon": "tencent-color",
+      "currency": "CNY",
+      "prices": [
+        40,
+        1200,
+        9000,
+        18000
+      ],
+      "note": "个人编程工具专用，限制按模型调用次数估算"
+    },
+    {
+      "id": "tx12",
+      "source": "tx",
+      "name": "腾讯云 Coding Plan Pro",
+      "icon": "tencent-color",
+      "currency": "CNY",
+      "prices": [
+        200,
+        6000,
+        45000,
+        90000
+      ],
+      "note": "个人编程工具专用，限制按模型调用次数估算"
+    },
+    {
+      "id": "ali13",
+      "source": "ali",
+      "name": "百炼 Coding Plan Pro",
+      "icon": "alibaba-color",
+      "currency": "CNY",
+      "prices": [
+        200,
+        6000,
+        45000,
+        90000
+      ],
+      "note": "千问、GLM、Kimi 等指定版本 · 限量供应，按续费价测算"
+    },
+    {
+      "id": "plus14",
+      "source": "plus",
+      "name": "ChatGPT Plus",
+      "icon": "openai",
+      "currency": "USD",
+      "prices": [
+        20
+      ],
+      "note": "含 Codex · 用量随任务与模型变化，API Key 单独计费"
+    },
+    {
+      "id": "plus15",
+      "source": "plus",
+      "name": "ChatGPT Pro",
+      "icon": "openai",
+      "currency": "USD",
+      "prices": [
+        100
+      ],
+      "note": "含 Codex · 取最低月费档，API Key 单独计费"
+    },
+    {
+      "id": "pro16",
+      "source": "pro",
+      "name": "Claude Pro",
+      "icon": "claude-color",
+      "currency": "USD",
+      "prices": [
+        20
+      ],
+      "note": "含 Claude Code · 5 小时和每周用量限制"
+    },
+    {
+      "id": "pro17",
+      "source": "pro",
+      "name": "Claude Max",
+      "icon": "claude-color",
+      "currency": "USD",
+      "prices": [
+        100
+      ],
+      "note": "含 Claude Code · 5 小时和每周额度为 Pro 的 5 倍"
+    },
+    {
+      "id": "pro18",
+      "source": "pro",
+      "name": "Claude Ultra",
+      "icon": "claude-color",
+      "currency": "USD",
+      "prices": [
+        200
+      ],
+      "note": "含 Claude Code · 周额度为 Pro 的 10 倍"
+    }
+  ]
+}

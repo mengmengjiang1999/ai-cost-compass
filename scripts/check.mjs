@@ -1,0 +1,96 @@
+import {readFileSync,writeFileSync} from 'node:fs'
+import {execFile} from 'node:child_process'
+import {promisify} from 'node:util'
+import {pathToFileURL} from 'node:url'
+
+const file=new URL('../site/prices.json',import.meta.url)
+const catalog=JSON.parse(readFileSync(file,'utf8'))
+const today=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,10)
+const run=promisify(execFile)
+function match(text,re) {
+  const hit=text.match(re)
+  if(!hit) throw Error('价格字段或表头已变化')
+  return hit.slice(1).map(n=>Number(n.replaceAll(',','')))
+}
+export function parse(id,html,items) {
+  const t=html.replace(/<(script|style|svg)\b[^>]*>[\s\S]*?<\/\1>/gi,' ')
+    .replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;|\u200b/g,' ').replace(/\s+/g,' ')
+  const compact=t.replace(/\s/g,'')
+  switch(id){
+    case 'ds': {
+      match(compact,/deepseek-flash.{0,15}deepseek-v4-pro.{0,200}DeepSeek-V4\.1-Flash.{0,30}DeepSeek-V4-Pro/i)
+      match(compact,/周一至周五.{0,17}9:00-12:00、14:00-18:00为高峰/)
+      const rows=[...compact.matchAll(/空闲时段([\d.]+)元([\d.]+)元高峰时段([\d.]+)元([\d.]+)元/g)]
+      if(rows.length!==3 || !/缓存命中.{1,70}缓存未命中.{1,70}百万tokens输出/i.test(compact)) throw Error('分时价格结构变化')
+      return [1,2].map(i=>[i+2,i].flatMap(j=>[1,2,0].map(r=>Number(rows[r][j]))))
+    }
+    case 'qw': return [match(compact,/qwen4-max[^元]{0,110}?Token≤1M([\d.]+)元([\d.]+)元100万Token/).concat(null)]
+    case 'ali': return [match(compact,/Pro高级套餐.{0,410}价格[¥￥]([\d.]+)\/月用量限制每5小时([\d,]+)次请求每周([\d,]+)次请求每月([\d,]+)次请求/)]
+    case 'tx': {
+      const values=match(compact,/Lite套餐Pro套餐原价([\d.]+)元\/月([\d.]+)元\/月用量限制每5小时：最多约([\d,]+)次请求每周：最多约([\d,]+)次请求每订阅月：最多约([\d,]+)次请求每5小时：最多约([\d,]+)次请求每周：最多约([\d,]+)次请求每订阅月：最多约([\d,]+)次请求/)
+      return [[0,2,3,4],[1,5,6,7]].map(cols=>cols.map(i=>values[i]))
+    }
+    case 'plus': return ['Plus','Pro'].map(name=>match(html.replace(/\s+/g,' '),new RegExp('name="'+name+'" [^>]{0,240}?price="\\$([\\d.]+)" interval="/month"')))
+    case 'gpt': {
+      const standard=t.split('gpt-6.3-astra | $')[0]
+      if(!/Standard/i.test(standard)||!/Short context input.*?Short context output.*?Short context cached input/i.test(standard)) throw Error('标准价表头变化')
+      return items.map(x=>match(t,new RegExp('\\| '+x.name.toLowerCase().replaceAll(' ','-').replace('.','\\.')+' \\| \\$([\\d.]+) \\| \\$([\\d.]+) \\| \\$([\\d.]+) \\|')))
+    }
+    case 'pro': return [
+      match(t,/Pro [^$]{0,80}\$[\d.]+ .{0,100}?\$([\d.]+) if billed monthly/),
+      ...['Max','Ultra'].map(n=>match(t,new RegExp(n+' [^$]{0,65}\\$([\\d.]+) Per month')))
+    ]
+    case 'anth': return ['Haiku','Sonnet','Opus'].map(name=>{
+      const section=t.split(name+' 5.5 ').find(x=>/Prompt caching/.test(x.slice(0,160)))?.slice(0,460)||''
+      const [r,i,o]=match(section,/Read \$([\d.]+) \/ MTok.{1,140}?Input (?:Prompts ≤ 100K tokens )?\$([\d.]+) \/ MTok.{0,75}?Output (?:Prompts ≤ 100K tokens )?\$([\d.]+) \/ MTok/)
+      return [i,o,r]
+    })
+    case 'gem': return [match(t,/## Gemini 4 Carbon .{0,1250}?Standard .{0,170}?Input price [^$]{0,50}\$([\d.]+) Output price [^$]{0,90}\$([\d.]+) Context caching price [^$]{0,50}\$([\d.]+)/)]
+    default: throw Error('无解析器')
+  }
+}
+export function validate(items,rows) {
+  if(items.length!==rows.length) throw Error('缺少价格')
+  for(const [i,x] of items.entries()){
+    const before=x.prices.concat(x.offpeak||[])
+    const next=rows[i]
+    if(next.length!==before.length||next.some((v,j)=>before[j]===null?v!==null:
+      !Number.isFinite(v)||v<=0||v>before[j]*2||v<before[j]/2|| (before.length===4&&j>0&&!Number.isInteger(v)))) throw Error('价格或额度异常，请人工核验')
+  }
+}
+const downloads=new Map()
+async function get(url) {
+  if(!downloads.has(url)) downloads.set(url,run('curl',['--fail','--silent','--show-error','--location','--proto','=https','--compressed','--retry','1','--max-time','35',url],{maxBuffer:12e6}).then(r=>r.stdout))
+  return downloads.get(url)
+}
+async function check(id,src) {
+  const items=catalog.items.filter(x=>x.source===id)
+  try{
+    const body=await get(src.url+(['gpt','gem','plus'].includes(id)?'.md':''))
+    const rows=parse(id,body,items)
+    validate(items,rows)
+    items.forEach((item,i)=>{
+      const old=item.prices.concat(item.offpeak||[])
+      const next=rows[i]
+      if(JSON.stringify(old)!==JSON.stringify(next)) {
+        console.log(item.name,old,'→',next)
+        item.prices=next.slice(0,item.prices.length)
+        if(item.offpeak) item.offpeak=next.slice(3)
+      }
+    })
+    src.verified=today()
+    src.status='ok'
+    console.log(src.title,'核验通过')
+    return true
+  }catch(error){
+    src.status='review'
+    console.warn('::warning::'+src.title+' 保留上次核验值。'+error.message.split('\n')[0])
+    return false
+  }
+}
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+  const result=await Promise.all(Object.entries(catalog.sources).map(([id,src])=>check(id,src)))
+  catalog.checked=today()
+  writeFileSync(file,JSON.stringify(catalog,null,2)+'\n')
+  console.log('通过',result.filter(Boolean).length,'/',result.length)
+}

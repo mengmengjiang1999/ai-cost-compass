@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 费用指南针 · Coding Plan 与 API 成本对比</title>
+<meta name="description" content="按编程、对话、写作与自动化用量，比较 AI 订阅和 API 的实际预算，查看模型单价和套餐额度。">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap top">
+  <a class="brand" href="./"><img src="mark.svg" width="34" alt="">AI 费用指南针</a>
+  <nav><a class="active" href="./">费用对比</a><button id="prices">价格数据</button><button id="help">计算说明</button></nav>
+  <div class="end"><button id="stamp">正在读取价格</button><a id="github" href="https://github.com/mengmengjiang1999/ai-cost-compass" target="_blank" rel="noopener" aria-label="GitHub 源码"></a></div>
+</div></header>
+<main class="wrap">
+  <div class="hero"><div><h1>AI 使用成本计算器</h1><p>根据你的使用习惯，比较 Coding Plan、个人订阅和 API 按量付费。</p></div></div>
+  <div class="layout">
+    <aside class="card">
+      <div class="heading"><h2 id="usageTitle">使用偏好</h2><button id="reset">重置</button></div>
+      <h3>使用场景</h3><div id="scenes" class="grid"></div>
+      <div id="sliders"></div>
+      <details id="advanced"><summary>高级参数</summary><div class="fields"></div></details>
+    </aside>
+    <section>
+      <div class="heading result"><h2>费用预估</h2><div class="actions">
+      <select aria-label="统计周期" id="months"><option value="1">每月</option><option value="3">每季度</option><option value="12">每年</option></select>
+      <select aria-label="货币" id="currency"><option value="CNY">¥ CNY</option><option value="USD">$ USD</option></select>
+      <button id="share" title="复制当前参数链接" aria-label="复制当前参数链接"></button></div></div>
+      <div class="stats" aria-live="polite"></div>
+      <div class="card board">
+        <div class="heading filters"><div id="tabs"></div>
+        <select aria-label="排序方式" id="sort"><option value="up">费用从低到高</option><option value="down">费用从高到低</option></select></div>
+        <div class="tablehead"><span>方案名称</span><span>计费方式</span><span>费用对比</span><span id="costhead">预估月费</span></div>
+        <div id="rows"></div>
+        <div class="foot" id="note"></div>
+      </div>
+    </section>
+  </div>
+  <footer><span>AI 费用指南针 · 数据来自厂商公开价目表</span><button id="sources">查看数据来源 ↗</button></footer>
+</main>
+<dialog><div class="heading"><h2 id="dialogTitle"></h2><button aria-label="关闭" id="close">×</button></div><div id="body"></div></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.mjs"></script>
+</body></html>

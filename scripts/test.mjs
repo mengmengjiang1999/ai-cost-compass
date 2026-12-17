@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {defaults,preset,readParams,estimate,usage} from '../site/calc.mjs'
+import {parse,validate} from './check.mjs'
+const {items,sources}=JSON.parse(readFileSync(new URL('../site/prices.json',import.meta.url)))
+const price=(item,params)=>estimate({...defaults,...params},[item])[0]
+const api={prices:[2,8,.04],offpeak:[1,4,.02],currency:'CNY'}
+const plan={prices:[40,1200,9000,18000],currency:'CNY'}
+test('完整目录、可用价格和来源',()=>{
+ for(const x of items){
+   assert.ok(sources[x.source].url.startsWith('https://'))
+   assert.ok([1,3,4].includes(x.prices.length))
+   validate([x],[x.prices.concat(x.offpeak||[])])
+   assert.ok(price(x).cost>0)
+ }
+})
+test('峰谷分摊、缓存和汇率',()=>{
+ const base=price(api,{peak:100,cache:0})
+ assert.equal(base.cost,(31680000*2+4224000*8)/1e6)
+ assert.equal(price(api,{peak:0,cache:0}).cost,base.cost/2)
+ assert.equal(price(api,{peak:50,cache:0}).cost,base.cost*.75)
+ assert.equal(price(api,{cache:100}).parts[0],0)
+ assert.equal(price(api,{currency:'USD',rate:7}).cost,price(api).cost/7)
+ assert.equal(price({...api,prices:[10,30,null],offpeak:null},{cache:99}).parts[0],316.8)
+})
+test('时间、额度边界和订阅月费',()=>{
+ assert.deepEqual(usage(defaults).windows,[200,1680,5280])
+ assert.equal(price(plan,{asks:150,hours:5,days:15,months:12}).reason,'')
+ assert.equal(price(plan,{asks:151,hours:5,days:15}).reason,'5 小时、月')
+ assert.equal(price(plan,{asks:200,hours:12,days:7}).reason,'周')
+ assert.equal(price(plan,{months:12}).cost,480)
+ assert.equal(price(plan,preset('write')),undefined)
+ assert.ok(estimate({...defaults,...preset('agent')},items).every(x=>x.kind==='api'))
+})
+test('分享参数限值与回填',()=>{
+ assert.deepEqual(readParams('?rate=NaN&scene=constructor&days=-1&months=7'),defaults)
+ assert.deepEqual(readParams(new URLSearchParams(defaults)),defaults)
+})
+test('解析器不跨到相邻模型、不接受空白页面或异常价格',()=>{
+ assert.deepEqual(parse('qw','qwen4-max 0&lt;Token≤1M 10 元 30 元 100万Token qwen3.8-max Token≤1M 12元 36元 100万Token'),[[10,30,null]])
+ assert.throws(()=>parse('qw','qwen4-max 暂停 20元 qwen3.8-max Token≤1M 12元 36元 100万Token'))
+ for(const id in sources)assert.throws(()=>parse(id,'',items))
+ for(const v of [NaN,0,1000])assert.throws(()=>validate([plan],[[v,1200,9000,18000]]))
+})
+test('解析订阅月费、请求上限和 Markdown 报价',()=>{
+ assert.deepEqual(parse('tx','Lite 套餐 Pro 套餐 原价 40元/月 200元/月 用量限制 每 5 小时：最多约 1,200 次请求 每周：最多约 9,000 次请求 每订阅月：最多约 18,000 次请求 每5小时：最多约6,000次请求每周：最多约45,000次请求每订阅月：最多约90,000次请求'),[plan.prices,[200,6000,45000,90000]])
+ assert.deepEqual(parse('plus','<PricingCard name="Plus" price="$20" interval="/month"><PricingCard name="Pro" price="$100" interval="/month">'),[[20],[100]])
+ assert.deepEqual(parse('gpt','Standard | Short context input | Short context output | Short context cached input | gpt-6.3-astra | $8 | $40 | $0.4 |',[{name:'GPT-6.3 Astra'}]),[[8,40,.4]])
+ assert.deepEqual(parse('gem','## Gemini 4 Carbon example Standard <table>Input price Not available $4.00 Output price (including thinking tokens) Not available $20.00 Context caching price Not available $0.20</table>'),[[4,20,.2]])
+})
