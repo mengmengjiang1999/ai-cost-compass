@@ -102,6 +102,12 @@
       "url": "https://docs.z.ai/guides/overview/pricing",
       "verified": "2026-12-17",
       "status": "ok"
+    },
+    "miplan": {
+      "title": "小米 Token Plan 个人版",
+      "url": "https://mimo.mi.com/docs/zh-CN/tokenplan/Token%20Plan/subscription",
+      "verified": "2026-12-17",
+      "status": "manual"
     }
   },
   "items": [
@@ -484,6 +490,58 @@
       ],
       "imageInput": true,
       "note": "小米国内标准 API · 不代表 Token Plan 实扣"
+    },
+    {
+      "id": "miplan0",
+      "source": "miplan",
+      "name": "MiMo Token Plan Lite",
+      "icon": "xiaomimimo",
+      "currency": "CNY",
+      "kind": "credit",
+      "prices": [
+        39,
+        4100000000
+      ],
+      "note": "小米国内个人月包 · 仅限合规编程工具，非自动化脚本。"
+    },
+    {
+      "id": "miplan1",
+      "source": "miplan",
+      "name": "MiMo Token Plan Standard",
+      "icon": "xiaomimimo",
+      "currency": "CNY",
+      "kind": "credit",
+      "prices": [
+        99,
+        11000000000
+      ],
+      "note": "小米国内个人月包 · 仅限合规编程工具，非自动化脚本。"
+    },
+    {
+      "id": "miplan2",
+      "source": "miplan",
+      "name": "MiMo Token Plan Pro",
+      "icon": "xiaomimimo",
+      "currency": "CNY",
+      "kind": "credit",
+      "prices": [
+        329,
+        38000000000
+      ],
+      "note": "小米国内个人月包 · 仅限合规编程工具，非自动化脚本。"
+    },
+    {
+      "id": "miplan3",
+      "source": "miplan",
+      "name": "MiMo Token Plan Max",
+      "icon": "xiaomimimo",
+      "currency": "CNY",
+      "kind": "credit",
+      "prices": [
+        659,
+        82000000000
+      ],
+      "note": "小米国内个人月包 · 仅限合规编程工具，非自动化脚本。"
     }
   ],
   "tools": [

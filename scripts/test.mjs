@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {defaults,preset,readParams,estimate,usage} from '../site/calc.mjs'
+import {defaults,preset,readParams,estimate,usage,compareCosts} from '../site/calc.mjs'
 import {parse,validate} from './check.mjs'
 const {items,sources}=JSON.parse(readFileSync(new URL('../site/prices.json',import.meta.url)))
 const price=(item,params)=>estimate({...defaults,...params},[item])[0]
@@ -54,7 +54,7 @@ const vision=items.find(x=>x.source==='vision')
 const bill=params=>price(vision,{...pdf,...params})
 test('识别任务和文本方案互斥，单批不乘天数，分享参数还原',()=>{
  assert.equal(estimate(pdf,items).length,4)
- assert.equal(estimate(defaults,items).length,24)
+ assert.equal(estimate(defaults,items).length,28)
  assert.deepEqual(readParams(new URLSearchParams(pdf)),pdf)
  assert.equal(readParams('?scene=ocr&months=1').months,1)
  assert.equal(readParams('?scene=agent&months=0').months,1)
@@ -109,7 +109,7 @@ test('DSH 缓存总量保持精度，工具回传与独立费用不重复计算'
  assert.equal(cost({zsearch:100,searches:1000,fetches:1000,customCalls:500}).fee,25)
  assert.equal(cost({searches:1000,months:3}).fee,15)
  assert.equal(cost({}).cached,99000000)
- assert.equal(estimate(s,items).length,16)
+ assert.equal(estimate(s,items).length,20)
  const scan=readParams('?scene=ocr&searches=1000')
  assert.equal(estimate(scan,items,tools)[0].fee,5)
 })
@@ -118,4 +118,67 @@ test('MiMo、GLM 及工具官方价目解析',()=>{
  assert.deepEqual(parse('zai','| GLM-5.3-Flash | $0.15 | $0.03 | Limited-time Free | $0.50 |',items.filter(x=>x.id==='glm1')),[[.15,.5,.03]])
  assert.deepEqual(parse('ztools','| Web Search | $0.01 / use |'),[[10]])
  assert.deepEqual(parse('dstools','Search API（文字） 每 1,000 次成功请求 5元 Fetch API 每 1,000 次成功请求 5元'),[[5],[5]])
+})
+const compare=changes=>{
+ const s={...defaults,...changes}
+ const {tools}=JSON.parse(readFileSync(new URL('../site/prices.json',import.meta.url)))
+ return compareCosts(s,estimate(s,items,tools))
+}
+test('小米同模型可以按缓存、输出和夜间用量复算月包，周期与汇率不影响临界点',()=>{
+ const a=compare({})
+ assert.ok(a.matched)
+ assert.equal(a.plan.used,2770944000)
+ assert.equal(a.plan.cost,39)
+ assert.ok(Math.abs(a.api.cost-27.70944)<1e-7)
+ assert.equal(Math.ceil(a.parity),43)
+ assert.equal(Math.floor(a.capacity),44)
+ const b=compare({months:12,rate:6,currency:'USD',night:100})
+ assert.equal(b.plan.cost,78)
+ assert.equal(b.plan.used,a.plan.used*0.8)
+ assert.ok(Math.abs(b.parity-a.parity)<1e-7)
+ assert.equal(compare({asks:43}).difference>0,true)
+ assert.equal(compare({asks:44}).plan.reason,'')
+ const over=compare({asks:45})
+ assert.ok(over.plan.reason)
+ assert.ok(Math.abs(over.api.cost-over.mixedCost-2)<1e-7)
+ const pro=compare({compareApi:'mi2',comparePlan:'miplan1'})
+ assert.equal(pro.plan.used,19008000*300+12672000*2.5+4224000*600)
+ assert.ok(pro.matched)
+})
+test('按请求计费的 Coding Plan 独立检查三个窗口和固定工具费',()=>{
+ const inputs={comparePlan:'tx11',compareApi:'gpt3'}
+ const a=compare(inputs)
+ assert.deepEqual(a.quota.map(q=>q.used),[200,1680,5280])
+ assert.equal(a.capacity,18000/22/8)
+ assert.equal(a.matched,false)
+ assert.equal(a.mixedCost,null)
+ const b=compare({...inputs,searches:1000,months:3})
+ assert.equal(b.plan.cost,135)
+ assert.ok(Math.abs(a.parity-b.parity)<1e-7)
+ const c=compare({...inputs,localCalls:1000,replyTokens:1000})
+ assert.ok(c.parity<a.parity)
+ assert.equal(compare({...inputs,asks:160,days:5,hours:4}).plan.reason,'5 小时')
+ assert.equal(compare({...inputs,asks:200,days:7,hours:12}).plan.reason,'周')
+ assert.equal(compare({...inputs,asks:110}).plan.reason,'月')
+ assert.equal(compare({comparePlan:'ali13'}).capacity,90000/22/8)
+})
+test('会话按月包模拟、空会话与场景切换',()=>{
+ const s={scene:'dsh',months:0,misses:0,hits:0,generated:0,comparePlan:'tx11'}
+ const a=compare(s)
+ assert.equal(a.plan.id,'miplan0')
+ assert.equal(a.api.cost,0)
+ assert.equal(a.parity,null)
+ assert.equal(a.capacity,null)
+ assert.equal(compare({...s,misses:1000000,hits:99000000,generated:250000}).plan.used,348000000)
+ for(const scene of ['write','agent','chat','ocr'])assert.equal(compare({scene}),null)
+ const params=readParams('?comparePlan=tx12&compareApi=glm1&night=50')
+ assert.equal(params.compareApi,'glm1')
+ assert.equal(params.comparePlan,'tx12')
+ assert.equal(params.night,50)
+})
+test('小米月包自动检查同时验证四档价格、额度与倍率',()=>{
+ const t='月度套餐 Lite Standard Pro Max 定价 $6/月，¥39/月 $16/月，¥99/月 $50/月，¥329/月 $100/月，¥659/月 每月额度 41 亿 Credits 110 亿 Credits 380 亿 Credits 820 亿 Credits 年度套餐 输入（命中缓存）Token 输入（未命中缓存）Token 输出 Token mimo-v2.6-pro 2.5 Credits 300 Credits 600 Credits mimo-v2.6-flash 2 Credits 100 Credits 200 Credits'
+ assert.deepEqual(parse('miplan',t),[[39,41e8],[99,110e8],[329,380e8],[659,820e8]])
+ assert.throws(()=>parse('miplan',t.replace('300 Credits','310 Credits')))
+ assert.throws(()=>parse('miplan',t.replace('¥39','')))
 })

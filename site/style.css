@@ -266,3 +266,48 @@ article{border-top:1px solid var(--line);padding:16px 0 5px;font-size:13px}
  .pair .name{flex-direction:column;align-items:flex-start;font-size:11px}
  .pipeline-note{flex-wrap:wrap}
 }
+
+.duel{padding:20px 22px 12px;margin-bottom:20px}
+.duel h2{font-size:17px}
+#scope{font-size:12px;color:var(--muted)}
+.duel-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:15px 0}
+.duel-side{--tone:#7654ce}
+.duel-side+div{--tone:var(--blue)}
+.duel-side label{font-size:12px;color:var(--tone);margin-bottom:5px}
+.duel-side select{width:100%;font-size:14px;font-weight:550}
+.bill{display:flex;align-items:center;gap:9px;margin:9px 0 7px}
+.bill strong{font-size:21px;letter-spacing:-.4px;overflow-wrap:anywhere}
+.bill small{margin-left:auto;white-space:nowrap}
+.duel .track{overflow:hidden}
+.duel .track>div{min-width:0;height:6px;background:var(--tone)}
+#verdict{background:#f4f7ff;border-radius:10px;padding:11px 14px;color:#42506c;line-height:1.65;font-size:13px}
+.outcome{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px}
+.outcome b{font-size:16px;color:#174abd}
+.outcome.exceeded b{color:#a55309}
+.outcome span{font-size:12px}
+#verdict p{margin-top:4px}
+#quotas{display:flex;gap:16px;flex-wrap:wrap;margin:15px 0}
+.quota{flex:1 0 166px;--tone:#27ab91;color:#4b5d77;font-size:12px}
+.quota.over{--tone:#e49439;color:#a35618}
+.quota>div:first-child{display:flex;justify-content:space-between;gap:6px;margin-bottom:5px}
+#compareDetail{border-top:1px solid var(--line);padding-top:11px;font-size:13px;color:#50627e}
+#compareDetail summary{color:var(--blue);font-weight:500}
+#compareDetail summary:after{content:"⌄";float:right}
+#compareDetail[open] summary:after{transform:rotate(180deg)}
+#comparisonNotes p{margin:9px 0}
+#comparisonNotes a{color:var(--blue)}
+#nightPanel{border-top:1px solid var(--line);padding-bottom:14px}
+@media(max-width:600px){
+ .duel{padding:14px 12px 11px}
+ .duel h2{font-size:15px}
+ .duel-sides{gap:9px}
+ .duel-side select{font-size:12px;padding:0 3px}
+ .bill{gap:5px;flex-wrap:wrap}
+ .bill strong{font-size:17px}
+ .bill img{width:18px;height:18px}
+ .bill small{font-size:10px;margin-left:0}
+ #quotas{gap:10px}
+ #verdict{padding:9px 10px;font-size:12px}
+ .outcome{display:block}
+ .outcome span{display:block}
+}

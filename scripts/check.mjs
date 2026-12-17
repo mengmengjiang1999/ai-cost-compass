@@ -27,6 +27,16 @@ export function parse(id,html,items) {
       const [input,cache,output]=match(line,/^ \$([\d.]+) \| \$([\d.]+) \| Limited-time Free \| \$([\d.]+) \|/)
       return [input,output,cache]
     })
+    case 'miplan': {
+      const table=compact.match(/月度套餐LiteStandardProMax定价(.{1,180}?)每月额度(.{1,120}?)年度套餐/)
+      if(!table) throw Error('小米月包表格已变化')
+      const fees=[...table[1].matchAll(/[¥￥]([\d.]+)\/月/g)]
+      const caps=[...table[2].matchAll(/([\d.]+)亿Credits/g)]
+      if(fees.length!==4||caps.length!==4) throw Error('小米月包档位已变化')
+      // Fail closed if the order or conversion of the three token types changes.
+      match(compact,/输入（命中缓存）Token输入（未命中缓存）Token输出Tokenmimo-v2\.6-pro2\.5Credits300Credits600Creditsmimo-v2\.6-flash2Credits100Credits200Credits/)
+      return fees.map((f,i)=>[Number(f[1]),Number(caps[i][1])*1e8])
+    }
     case 'mif':
     case 'mip': {
       const [cache,input,output]=match(compact,/输入（缓存命中）[¥￥]([\d.]+)元\/百万tokens输入（缓存未命中）[¥￥]([\d.]+)元\/百万tokens输出[¥￥]([\d.]+)元\/百万tokens/i)

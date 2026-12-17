@@ -34,6 +34,7 @@
         <p class="tip">按会话或单月累计，示例可修改。未缓存输入和缓存读取分开填，已计入的工具回传不用再加。</p>
         <div class="ocr-fields" id="sessionFields"></div>
       </div>
+      <div id="nightPanel" hidden></div>
       <details id="toolPanel">
         <summary>工具调用费用 <small id="toolSubtotal"></small></summary>
         <p class="tip" id="toolBasis"></p>
@@ -59,6 +60,27 @@
         <span>示例用量，可按账单中的每页平均 Token 修改。</span></div>
       </div>
       <div class="stats" aria-live="polite"></div>
+      <section class="card duel" id="comparison" hidden aria-label="Coding Plan 与按量 API 对比">
+        <div class="heading"><h2>Coding Plan 与按量 API</h2><span id="scope"></span></div>
+        <div class="duel-sides">
+          <div class="duel-side">
+            <label for="comparePlan">编程套餐</label>
+            <select id="comparePlan"></select>
+            <div id="planBill"></div>
+          </div>
+          <div class="duel-side">
+            <label for="compareApi">按量 API</label>
+            <select id="compareApi"></select>
+            <div id="apiBill"></div>
+          </div>
+        </div>
+        <div id="verdict" aria-live="polite"></div>
+        <div id="quotas"></div>
+        <details id="compareDetail">
+          <summary>计费明细与适用范围</summary>
+          <div id="comparisonNotes"></div>
+        </details>
+      </section>
       <div class="card board">
         <div class="heading filters"><div id="tabs"></div><strong id="pairCount" hidden></strong>
         <select aria-label="排序方式" id="sort"><option value="up">费用从低到高</option><option value="down">费用从高到低</option></select></div>
