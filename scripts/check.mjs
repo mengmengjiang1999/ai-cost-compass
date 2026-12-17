@@ -17,6 +17,12 @@ export function parse(id,html,items) {
     .replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;|\u200b/g,' ').replace(/\s+/g,' ')
   const compact=t.replace(/\s/g,'')
   switch(id){
+    case 'dsocr': return [match(compact,/OCRAPI每1,?000页([\d.]+)元/)]
+    case 'vision': return [match(compact,/DocumentTextDetection0countto1,000count\$0\.00\(Free\)1,000countto5,000,000count\$([\d.]+?)5,000,000countandabove\$([\d.]+)/i)]
+    case 'mistral': return [
+      match(compact,/OCR3\$([\d.]+)\/1,?000Pages/i),
+      match(compact,/OCR4\.1\$([\d.]+)\/1,?000Pages/i)
+    ]
     case 'ds': {
       match(compact,/deepseek-flash.{0,15}deepseek-v4-pro.{0,200}DeepSeek-V4\.1-Flash.{0,30}DeepSeek-V4-Pro/i)
       match(compact,/周一至周五.{0,17}9:00-12:00、14:00-18:00为高峰/)

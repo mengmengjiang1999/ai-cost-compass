@@ -54,6 +54,24 @@
       "url": "https://claude.com/pricing",
       "verified": "2026-12-17",
       "status": "ok"
+    },
+    "dsocr": {
+      "title": "DeepSeek OCR",
+      "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "vision": {
+      "title": "Google Cloud Vision",
+      "url": "https://cloud.google.com/vision/pricing?hl=en",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "mistral": {
+      "title": "Mistral OCR",
+      "url": "https://docs.mistral.ai/inference/pricing?currency=usd",
+      "verified": "2026-12-17",
+      "status": "manual"
     }
   },
   "items": [
@@ -306,6 +324,55 @@
         200
       ],
       "note": "含 Claude Code · 周额度为 Pro 的 10 倍"
+    },
+    {
+      "id": "dsocr19",
+      "source": "dsocr",
+      "name": "DeepSeek OCR",
+      "icon": "deepseek-color",
+      "currency": "CNY",
+      "kind": "ocr",
+      "prices": [
+        1.5
+      ],
+      "note": "按识别成功的页数计费，单次最多 1,000 页。超长文档需拆分。"
+    },
+    {
+      "id": "vision20",
+      "source": "vision",
+      "name": "Google Cloud Vision",
+      "icon": "google-color",
+      "currency": "USD",
+      "kind": "ocr",
+      "prices": [
+        1.5,
+        0.6
+      ],
+      "note": "Document Text Detection · PDF 每页计一次，按月分档计价，不含云存储。"
+    },
+    {
+      "id": "mistral21",
+      "source": "mistral",
+      "name": "Mistral OCR 3",
+      "icon": "mistral-color",
+      "currency": "USD",
+      "kind": "ocr",
+      "prices": [
+        2
+      ],
+      "note": "标准 OCR 文字提取，未计入结构化标注等附加服务。"
+    },
+    {
+      "id": "mistral22",
+      "source": "mistral",
+      "name": "Mistral OCR 4.1",
+      "icon": "mistral-color",
+      "currency": "USD",
+      "kind": "ocr",
+      "prices": [
+        4
+      ],
+      "note": "标准 OCR 文字提取，未计入结构化标注等附加服务。"
     }
   ]
 }

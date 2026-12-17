@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI 费用指南针 · Coding Plan 与 API 成本对比</title>
-<meta name="description" content="按编程、对话、写作与自动化用量，比较 AI 订阅和 API 的实际预算，查看模型单价和套餐额度。">
+<meta name="description" content="按编程、对话、写作、自动化与 PDF 识别用量，比较 AI 订阅和 API 的实际预算，查看模型单价和套餐额度。">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,17 +13,24 @@
   <div class="end"><button id="stamp">正在读取价格</button><a id="github" href="https://github.com/mengmengjiang1999/ai-cost-compass" target="_blank" rel="noopener" aria-label="GitHub 源码"></a></div>
 </div></header>
 <main class="wrap">
-  <div class="hero"><div><h1>AI 使用成本计算器</h1><p>根据你的使用习惯，比较 Coding Plan、个人订阅和 API 按量付费。</p></div></div>
+  <div class="hero"><div><h1>AI 使用成本计算器</h1><p>按使用习惯比较 Coding Plan、个人订阅、API 和 PDF 识别费用。</p></div></div>
   <div class="layout">
     <aside class="card">
       <div class="heading"><h2 id="usageTitle">使用偏好</h2><button id="reset">重置</button></div>
       <h3>使用场景</h3><div id="scenes" class="grid"></div>
       <div id="sliders"></div>
+      <div id="ocrPanel" hidden>
+        <h3>PDF 处理量</h3>
+        <div id="basis"><button data-mode="0">按文件估算</button><button data-mode="1">直接填页数</button></div>
+        <div class="ocr-fields"></div>
+        <p class="tip">想估算正在运行的任务，选「直接填页数」并输入剩余页数。</p>
+        <p class="tip">仅当流程能跳过已有文字层的页面时，才调低识别比例。本站不上传或处理文件。</p>
+      </div>
       <details id="advanced"><summary>高级参数</summary><div class="fields"></div></details>
     </aside>
     <section>
       <div class="heading result"><h2>费用预估</h2><div class="actions">
-      <select aria-label="统计周期" id="months"><option value="1">每月</option><option value="3">每季度</option><option value="12">每年</option></select>
+      <select aria-label="统计周期" id="months"><option id="once" value="0" hidden>本批任务</option><option value="1">每月</option><option value="3">每季度</option><option value="12">每年</option></select>
       <select aria-label="货币" id="currency"><option value="CNY">¥ CNY</option><option value="USD">$ USD</option></select>
       <button id="share" title="复制当前参数链接" aria-label="复制当前参数链接"></button></div></div>
       <div class="stats" aria-live="polite"></div>

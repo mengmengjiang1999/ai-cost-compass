@@ -1,6 +1,7 @@
 import {defaults,limits,scenes,preset,readParams,usage,estimate} from './calc.mjs'
 const $=q=>document.querySelector(q)
 const paths={
+ ocr:'M4 7V4h4m8 0h4v3M4 17v3h4m8 0h4v-3M8 8h8M3 12h18M8 16h6',
  code:'M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18',
  chat:'M21 11a9 9 0 0 1-13 8L3 21l1-5A9 9 0 1 1 21 11ZM8 11h.1m4 0h.1m4 0h.1',
  write:'M14 5l5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15Z',
@@ -20,7 +21,7 @@ const db=await fetch('prices.json',{cache:'no-cache'}).then(r=>r.json()).catch((
   throw Error('未能读取价格表')
 })
 let s=readParams(location.search), tab='all'
-const kinds={all:'全部方案',api:'API 按量',coding:'Coding Plan',sub:'个人订阅'}
+const kinds={all:'全部方案',api:'API 按量',coding:'Coding Plan',sub:'个人订阅',ocr:'按页计费'}
 const sym=c=>c==='USD'?'$':'¥'
 const fmt=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:5})
 const money=(n,c=s.currency)=>n>0&&n<0.01?'＜'+sym(c)+'0.01':sym(c)+n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})
@@ -35,6 +36,25 @@ function number(k,label){
 }
 $('#sliders').innerHTML=Object.entries(steps).map(([k,[label,unit]])=>`<div class="slider"><label for="${k}">${label}<span>${number(k,label)} ${unit}</span></label><input aria-label="${label}滑块" type="range" min="${limits[k][0]}" max="${limits[k][1]}" data-range="${k}"></div>`).join('')+'<p class="tip">'+timeText+'</p>'
 $('.fields').innerHTML=Object.entries(fields).map(([k,label])=>`<label>${label}${number(k,label)}</label>`).join('')+'<p class="tip">预设仅作示例。按账单填写平均值，输出应包含计费的思考 Token。汇率可手动调整。</p>'
+const pdfFields={totalPages:'本批总页数',files:'本批 PDF 份数',pages:'每份平均页数',ratio:'需识别页数占比 (%)',prior:'Google 本月已用页数'}
+$('.ocr-fields').innerHTML=Object.entries(pdfFields).map(([k,label])=>`<label><span id="title-${k}">${label}</span>${number(k,label)}</label>`).join('')
+const daysSlider=$('#days').closest('.slider')
+function syncScene(){
+ const ocr=s.scene==='ocr'
+ $('#once').hidden=!ocr
+ $('#ocrPanel').hidden=!ocr
+ $('#sliders').hidden=ocr
+ for(const el of document.querySelectorAll('#basis button')) el.setAttribute('aria-pressed',Number(el.dataset.mode)===s.byTotal)
+ $('#title-totalPages').textContent=s.months?'每天总页数':'本批总页数'
+ $('#title-totalPages').parentNode.hidden=!s.byTotal
+ $('#title-files').parentNode.hidden=$('#title-pages').parentNode.hidden=!!s.byTotal
+ $('#title-files').textContent=s.months?'每天 PDF 份数':'本批 PDF 份数'
+ $('#title-prior').textContent=s.months?'Google 每月其他用量（页）':'Google 本月已用页数'
+ const anchor=ocr&&s.months?$('#title-pages').parentNode:$('#asks').closest('.slider')
+ if(anchor.nextElementSibling!==daysSlider) anchor.after(daysSlider)
+ for(const label of document.querySelectorAll('.fields label')) label.hidden=ocr&&!label.contains($('#rate'))
+ $('.fields .tip').hidden=ocr
+}
 $('#scenes').innerHTML=Object.entries(scenes).map(([k,o])=>`<button data-scene="${k}">${icon(k)}${o.label}</button>`).join('')
 $('#tabs').innerHTML=Object.entries(kinds).map(([k,title])=>`<button data-tab="${k}">${title}</button>`).join('')
 $('#share').innerHTML=icon('link')
@@ -46,6 +66,7 @@ const pending=Object.values(db.sources).filter(stale).length
 $('#stamp').textContent=db.checked+' 已检查'+(pending?' · '+pending+' 项待核验':'')
 $('#stamp').classList.toggle('warn',!!pending)
 function sync(){
+ syncScene()
  for(const el of document.querySelectorAll('[data-field]')) if(el!==document.activeElement) el.value=s[el.dataset.field]
  for(const el of document.querySelectorAll('[data-range]')){
    el.value=s[el.dataset.range]
@@ -58,17 +79,32 @@ function sync(){
 function stat(iconName,title,value,caption){
  return `<div class="card stat"><div><i>${icon(iconName)}</i>${title}</div><strong>${value}</strong><small>${caption}</small></div>`
 }
+function ocrStats(u,list,period){
+ const first=list[0]
+ const free=list.find(x=>x.source==='vision')?.free||0
+ return stat('ocr','待识别页数',fmt(u.pages)+' <em>页</em>',(s.byTotal?'':fmt(u.files)+' 份 PDF · ')+'共 '+fmt(u.total)+' 页')+
+ stat('api',s.months?'最低'+period+'费':'本批最低费用',money(first.cost),u.pages?first.name:'无需调用 OCR')+
+ stat('card','Google 免费用量',fmt(free*u.cycles)+' <em>页</em>','本次用量中可抵扣的页数')
+}
 function render(){
  const u=usage(s), list=estimate(s,db.items)
- const period={1:'月',3:'季度',12:'年'}[s.months]
- const first=list.find(x=>x.kind==='api')
- const ties=list.filter(x=>x.kind==='api'&&x.cost===first.cost).length
- const plan=list.find(x=>x.kind!=='api'&&!x.reason)
- const last=plan?stat('card','最低订阅月费'.replace('月',period),money(plan.cost),plan.name+(plan.kind==='sub'?' · 额度待确认':'')):
-   stat('card','模型调用次数',fmt(u.calls),'按 API 方式计算')
- $('.stats').innerHTML=stat('token','预计'+period+'用量',tokens(u.input+u.output)+' <em>Tokens</em>','输入 '+tokens(u.input)+' · 输出 '+tokens(u.output))+
- stat('api','最低 API '+period+'费',money(first.cost),first.name+(ties>1?' 等 '+ties+' 款并列':''))+last
- $('#costhead').textContent='预估'+period+'费'
+ const ocr=s.scene==='ocr'
+ const period={0:'本批',1:'月',3:'季度',12:'年'}[s.months]
+ const plan=ocr?null:list.find(x=>x.kind!=='api'&&!x.reason)
+ if(ocr){
+   $('.stats').innerHTML=ocrStats(u,list,period)
+ }else{
+   const first=list.find(x=>x.kind==='api')
+   const ties=list.filter(x=>x.kind==='api'&&x.cost===first.cost).length
+   const last=plan?stat('card','最低订阅月费'.replace('月',period),money(plan.cost),plan.name+(plan.kind==='sub'?' · 额度待确认':'')):
+     stat('card','模型调用次数',fmt(u.calls),'按 API 方式计算')
+   $('.stats').innerHTML=stat('token','预计'+period+'用量',tokens(u.input+u.output)+' <em>Tokens</em>','输入 '+tokens(u.input)+' · 输出 '+tokens(u.output))+
+   stat('api','最低 API '+period+'费',money(first.cost),first.name+(ties>1?' 等 '+ties+' 款并列':''))+last
+ }
+ $('#costhead').textContent=s.months?'预估'+period+'费':'本批费用'
+ $('#tabs').hidden=ocr
+ $('.filters').classList.toggle('pdf',ocr)
+ if(ocr) tab='all'
  for(const el of document.querySelectorAll('[data-tab]')){
    const k=el.dataset.tab
    el.hidden=k!=='all'&&!list.some(x=>x.kind===k)
@@ -77,12 +113,12 @@ function render(){
  for(const el of document.querySelectorAll('[data-tab]')) el.setAttribute('aria-pressed',tab===el.dataset.tab)
  const rows=list.filter(x=>tab==='all'||x.kind===tab)
  if($('#sort').value==='down')rows.sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)||b.cost-a.cost)
- const max=Math.max(...rows.map(x=>x.cost))
+ const max=Math.max(...rows.map(x=>x.cost))||1
  $('#rows').innerHTML=rows.map(x=>{
-   const info=x.reason?'预计超出'+x.reason+'额度':x.kind==='sub'?'额度待确认':x.kind==='coding'?'预计额度内':''
+   const info=ocr?sym(x.currency)+x.prices[0]+' / 千页'+(x.source==='vision'?' · 阶梯价':''):x.reason?'预计超出'+x.reason+'额度':x.kind==='sub'?'额度待确认':x.kind==='coding'?'预计额度内':''
    return `<details class="row ${x.kind}"><summary><div class="name">${logo(x)}<div>${x.name}${info?'<small class="'+(x.reason?'warn':'')+'">'+info+'</small>':''}${stale(db.sources[x.source])?'<small class="warn">价格待核验</small>':''}</div></div><span><b>${kinds[x.kind]}</b></span><div class="track"><div style="width:${x.cost/max*100}%"></div></div><strong>${money(x.cost)}</strong>${icon('right')}</summary><div class="breakdown">${breakdown(x,u,plan)}</div></details>`
  }).join('')
- $('#note').textContent='点击方案查看单价与明细。按月续订，超额套餐置底，仅列基础费用。1 USD ≈ '+s.rate+' CNY（可在高级参数修改）。'
+ $('#note').textContent=ocr?'按实际送识别的页数估算，点击方案查看分档单价。未含存储、传输和后续模型处理费。1 USD ≈ '+s.rate+' CNY。':'点击方案查看单价与明细。按月续订，超额套餐置底，仅列基础费用。1 USD ≈ '+s.rate+' CNY（可在高级参数修改）。'
 }
 function source(id){
  const src=db.sources[id]
@@ -90,12 +126,18 @@ function source(id){
 }
 function rates(x){
  const price=p=>p.map(v=>v===null?'未计折扣':sym(x.currency)+v).join(' / ')
+ if(x.kind==='ocr')return x.source==='vision'?
+   '每月前 1,000 页免费。第 1,001 至 500 万页每千页 $'+x.prices[0]+'，超出部分每千页 $'+x.prices[1]+'。':
+   '每千页 '+sym(x.currency)+x.prices[0]+'，按页折算。'
  if(x.kind==='api')return '每百万 Token（输入 / 输出 / 缓存读取）<br>'+(x.offpeak?'高峰 '+price(x.prices)+'<br>空闲 '+price(x.offpeak):price(x.prices))
  return sym(x.currency)+x.prices[0]+' / 月'+(x.kind==='coding'?' · 每 5 小时 / 周 / 月约 '+x.prices.slice(1).map(fmt).join(' / ')+' 次调用':' · 动态额度')
 }
 function breakdown(x,u,plan){
  let text
- if(x.parts){
+ if(x.kind==='ocr'){
+   const split=x.source==='vision'?'免费 '+fmt(x.free)+' 页，常规 '+fmt(x.normal)+' 页，超 500 万档 '+fmt(x.high)+' 页':fmt(x.normal)+' 页 × '+sym(x.currency)+x.prices[0]+' ÷ 1,000'
+   text=(s.months?'每月':'本批')+split+'。'+(s.months?'共 '+s.months+' 个月，':'')+'合计 '+money(x.original,x.currency)+'。'
+ }else if(x.parts){
    const [i,o,c]=x.parts.map(n=>money(n,x.currency))
    text='普通输入 '+i+' + 输出 '+o+' + 缓存读取 '+c+' ≈ '+money(x.original,x.currency)
    if(x.offpeak)text+='（高峰占 '+s.peak+'%）'
@@ -117,13 +159,24 @@ $('aside').oninput=e=>{
 $('aside').addEventListener('focusout',e=>{
  if(e.target.dataset.field)e.target.value=s[e.target.dataset.field]
 })
+$('#basis').onclick=e=>{
+ if(!e.target.hasAttribute('data-mode'))return
+ const mode=Number(e.target.dataset.mode)
+ if(mode&&!s.byTotal)s.totalPages=Math.min(limits.totalPages[1],s.files*s.pages)
+ s.byTotal=mode
+ sync()
+}
 $('#scenes').onclick=e=>{
  const el=e.target.closest('button')
- if(el){Object.assign(s,preset(el.dataset.scene));sync()}
+ if(el&&s.scene!==el.dataset.scene){
+   if(!s.months)s.months=1
+   Object.assign(s,preset(el.dataset.scene))
+   sync()
+ }
 }
 $('#tabs').onclick=e=>{if(e.target.dataset.tab){tab=e.target.dataset.tab;render()}}
 $('#sort').onchange=render
-$('#months').onchange=e=>{s.months=Number(e.target.value);render()}
+$('#months').onchange=e=>{s.months=Number(e.target.value);sync()}
 $('#currency').onchange=e=>{s.currency=e.target.value;render()}
 $('#reset').onclick=()=>{
  s={...defaults};tab='all';$('#sort').value='up'
@@ -142,8 +195,14 @@ function show(title,content){
 }
 $('#prices').onclick=$('#sources').onclick=$('#stamp').onclick=()=>show('价格数据',
  '<p>北京时间每天 08:23 计划检查已有型号和套餐。若来源不可访问、结构改变或价格异常，沿用上次核验值。新型号需人工收录。</p>'+
- Object.keys(db.sources).map(id=>'<article>'+source(id)+estimate(defaults,db.items).filter(x=>x.source===id).map(x=>'<p><strong>'+x.name+'</strong><br>'+rates(x)+'</p>').join('')+'</article>').join(''))
-$('#help').onclick=()=>show('计算说明',`
+ Object.keys(db.sources).map(id=>'<article>'+source(id)+[...estimate(defaults,db.items),...estimate({...defaults,...preset('ocr')},db.items)].filter(x=>x.source===id).map(x=>'<p><strong>'+x.name+'</strong><br>'+rates(x)+'</p>').join('')+'</article>').join(''))
+$('#help').onclick=()=>show('计算说明',s.scene==='ocr'?`
+<h3>PDF 转文本</h3>
+<p>总页数可以直接填写，也可按份数乘以每份平均页数计算。待识别页数等于总页数乘以需识别页数占比，向上取整。按月计算时还要乘以每月处理天数，再向上取整。季度和年度假设每月工作量相同。</p>
+<p>默认所有页面均送识别。若本地程序先提取文字层，仅将扫描页送 OCR，可按扫描页实际占比调整。重试时请把重复计费的页数也算进去。</p>
+<h3>按页与免费额度</h3>
+<p>每千页价格按实际页数折算。Google 先扣除同一计费账号下已用的档位，按本次新增页数估价。单批假设在同一自然月完成。周期模式下，其他用量按每月相同处理，免费额度每月重置。</p>
+<p>示例汇率为 1 美元兑 7 元，可在高级参数调整。估算仅覆盖标准文字识别，不含额外标注、存储、税费或后续大模型处理。请先抽样核对复杂排版的识别效果。</p>`:`
 <h3>如何从提问估算用量？</h3>
 <p>每月调用次数 = 每天提问数 × 使用天数 × 每次提问的模型调用次数。当前每次提问按 ${s.calls} 次调用，每次输入 ${fmt(s.input)}、输出 ${fmt(s.output)} Token 估算。切换场景会重设调用数、输入、输出和缓存比例。可以在高级参数中修改。</p>
 <h3>按量 API</h3>

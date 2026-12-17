@@ -198,3 +198,21 @@ article{border-top:1px solid var(--line);padding:16px 0 5px;font-size:13px}
  .row summary,.tablehead{grid-template-columns:1fr minmax(63px,auto) 13px}
  .row summary>span,.tablehead span:nth-child(2){display:none}
 }
+
+[hidden]{display:none!important}
+.grid button[data-scene=ocr]{grid-column:1/-1;flex-direction:row;gap:8px}
+#ocrPanel{border-top:1px solid var(--line);margin:18px 0}
+.ocr-fields label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;margin:14px 0}
+.ocr-fields label>span[id]{padding:0;background:none;border:none;text-align:left;color:var(--text)}
+.ocr-fields input[type=number]{width:96px;text-align:right;padding:7px 9px;background:#f5f7fc;border-radius:6px;border:1px solid #e3e8f2}
+.ocr-fields .slider input[type=number]{width:34px;padding:0;background:none;border:none}
+.filters.pdf:before{content:'OCR 按页计费';font-weight:600}
+.row.ocr{--accent:#437af2;--label:#295abd;--badge:#edf4ff}
+.row.ocr .track div{min-width:0}
+@media(max-width:490px){
+ .filters.pdf #sort{margin-left:0}
+ .ocr-fields label>span[id]{font-size:13px}
+}
+#basis{display:flex;background:#f3f5fa;border-radius:9px;padding:4px}
+#basis button{flex:1;padding:6px 0;color:var(--muted);font-size:13px}
+#basis button[aria-pressed=true]{background:white;color:var(--blue);border-radius:6px;box-shadow:0 1px 4px #0c1b4220}
