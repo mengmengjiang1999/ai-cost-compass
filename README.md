@@ -13,14 +13,21 @@
 - 季度和年度直接累计月费，无年付折扣。分界点只比较金额，不保证模型等价、同一任务耗用相同或套餐足够。
 - 官方链接和每个来源的核验日期见网页「价格数据」及 [prices.json](site/prices.json)。只收录部分付费方案。
 
-## Coding Plan 与 API 的费用对比
+## 订阅套餐与 API 的费用对比
 
-在「编程开发」中分别选择编程套餐和按量 API。费用按同一周期显示，两边都包含独立工具费。估算持平点时，固定每月工具次数和额外回传量，只改变每天的提问数。跨模型只能比较金额，模型能力、调用次数和分词可能不同。
+[打开订阅套餐表](https://mengmengjiang1999.github.io/ai-cost-compass/?view=plans) 可以筛选厂商、切换 OpenCode 模型，拖动滑块对照不同使用率的有效单价。按月连续订阅时，使用率只影响单位成本，实际基础月费固定。例如用量减半，每单位分摊的月费翻倍。零用量时单价无定义。不同厂商的积分口径不同，不做跨平台积分单价排名。
+
+- [智谱](https://bigmodel.cn/glm-coding) 和 [Z.ai](https://z.ai/subscribe) 分区报价。按[官方积分规则](https://docs.bigmodel.cn/cn/coding-plan/overview)分别计算普通输入、缓存和输出，独立估计高峰占比和 MCP 次数。默认常规费率，限时 Flash 模拟仅限活动期内的单月任务。周上限乘 30/7 只用于展示长期成本，实际检查 5 小时和每周两道限制。右侧 GLM 按量价来自 Z.ai 国际站。
+- [OpenCode Go](https://opencode.ai/console/go) 按所选模型的内部费率计算消耗，每个模型的上限假设全月只用该模型。实际混用时，各模型消耗除以各自上限后相加，受[共享窗口](https://opencode.ai/docs/console/go/)约束。右侧 API 比较厂商直购，未模拟 OpenCode 余额续用手续费。
+- [GitHub Copilot](https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing)、[Kiro](https://kiro.dev/pricing/)、[百炼 Token Plan](https://help.aliyun.com/zh/model-studio/token-plan-personal-overview)、[方舟 Agent Plan](https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh) 可填同等工作量的实测 Credits 或文本 AFP。提供基础费和额度核算，不默认购买追加包。
+- [Kimi Code](https://www.kimi.com/help/membership/membership-pricing)、[Claude Code](https://claude.com/pricing)、[Grok Build](https://docs.grok.com/build/agents-window/models-and-pricing)、[ChatGPT 与 Codex](https://learn.chatgpt.com/docs/pricing) 展示使用窗口或相对倍率，支持按实测完成任务数分摊。未公布固定量的套餐不参与额度内最低价推荐。
+
+在「编程开发」中分别选择订阅套餐和按量 API。费用按同一周期显示，两边都包含独立工具费。估算持平点时，固定每月工具次数和额外回传量，只改变每天的提问数。跨模型只能比较金额，模型能力、调用次数和分词可能不同。
 
 - [腾讯云](https://cloud.tencent.com/document/product/1823/130092) 与 [阿里云百炼](https://help.aliyun.com/zh/model-studio/coding-plan) 分别核算 5 小时、周、月请求数，以最先触及的上限计算能覆盖的提问数。暂不估算超额后的追加费用。
 - [小米个人月包](https://mimo.mi.com/docs/zh-CN/tokenplan/Token%20Plan/subscription) 按普通输入、缓存读取和输出计算 Credits，额外回传按普通输入计。默认用 Flash，选择 MiMo V2.6 Pro API 时同时切换到 Pro。北京时间 0–8 点的用量按[夜间规则](https://mimo.mi.com/docs/zh-CN/quick-start/faq/token-plan/Usage%26Quota)乘 0.8。与同款模型对比时，若套餐不足，假设额度用尽后手动切回按量 API，按相同用量结构估算剩余费用。
-- 在 DSH 会话页可用小米月包模拟符合规则的编程会话。单次会话按占用一个月包估算，周期模式按每月重复同等用量计算。仅凭汇总 Token 无法判断分时请求上限，因此不展示按请求数限制的套餐。
-- 批量 OCR、脚本和后端服务不列入个人编程套餐推荐。所有套餐按国内常规月费计算，不考虑首次购买或已有余额。
+- 在 DSH 会话页可用小米、智谱或 OpenCode 套餐模拟符合规则的编程会话。单次会话按占用一个月包估算，周期模式按每月重复同等用量计算。仅凭汇总 Token 无法判断分时请求上限，因此不展示按请求数限制的套餐。
+- 批量 OCR、脚本和后端服务不列入个人编程套餐推荐。所有套餐按对应区域的常规月费计算，不考虑首次购买或已有余额。
 
 ## PDF 识别与内容提取
 
@@ -50,7 +57,7 @@
 - OCR 使用 kind 字段标识，按千页报价，Google 依次为常规档与超过 500 万页档。
 - API 为每百万 Token 的输入、输出、缓存读取价。分时价另设 offpeak。
 - 按次数计的编程套餐为月费、5 小时、周、月请求上限。kind 为 credit 的小米月包依次为月费和每月 Credits。自动检查时若 Token 折算规则变化，将保留上次快照并提示复核。
-- 个人订阅仅为月费。添加来源时需同步更新解析器和测试。
+- points 为月费、5 小时积分和周积分，meter 为月费及月额度，go 用 goModels 记录各模型的两档月额、输入、输出与缓存读取价。动态订阅仅为月费。添加来源时需同步更新解析器和测试。
 
 ## 本地预览
 
@@ -61,4 +68,4 @@ node --test scripts/test.mjs
 python3 -m http.server 8753 --bind 127.0.0.1 --directory site
 ```
 
-打开 http://127.0.0.1:8753/ 。如需执行每日核验，另需安装 Google Chrome 并运行 `npm ci --ignore-scripts`。只有腾讯云动态表格依赖 Playwright Core，浏览器不可用时保留旧值。品牌图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)，见 [MIT 许可](site/icons/LICENSE.txt)。各商标归相应权利人所有。
+打开 http://127.0.0.1:8753/ 。如需执行每日核验，另需安装 Google Chrome 并运行 `npm ci --ignore-scripts`。腾讯云、智谱、Z.ai 和 OpenCode 的动态表格依赖 Playwright Core，浏览器不可用时保留旧值。品牌图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)，见 [MIT 许可](site/icons/LICENSE.txt)。各商标归相应权利人所有。

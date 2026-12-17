@@ -17,6 +17,62 @@ export function parse(id,html,items) {
     .replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;|\u200b/g,' ').replace(/\s+/g,' ')
   const compact=t.replace(/\s/g,'')
   switch(id){
+    case 'big':
+    case 'zplan': {
+      // The price and the allowance come from two different official pages.
+      const cn=id==='big'
+      const rates=compact.replaceAll('‑','-')
+      match(rates,/GLM-5\.44\.61\.116GLM-5\.36\.91\.724GLM-5\.3-Flash.{0,65}?2\.3(?:1\.15)?0\.56(?:0\.28)?8(?:4)?MCP.{0,25}?1\.2.{0,20}?1\.2.{0,20}?1\.2.{0,75}?50%.{0,95}?14:00.18:00/)
+      const limits=match(compact,/Lite(?:套餐)?(\d{1,3},\d{3})(\d{1,3},\d{3})Pro(?:套餐)?(\d{1,3},\d{3})(\d{1,3},\d{3})Max(?:套餐)?(\d{1,3},\d{3})(\d{1,3},\d{3})/)
+      const monthly=compact.split(cn?'连续包年':'Yearly')[1]||''
+      return ['Lite','Pro','Max'].map((name,i)=>{
+        const fee=match(monthly,new RegExp(name+'.{0,100}?'+(cn?'[¥￥]([\\d.]+)/月':'\\$([\\d.]+)/month')))
+        return [...fee,...limits.slice(i*2,i*2+2)]
+      })
+    }
+    case 'go': {
+      match(compact,/5-hourlimitis20%ofyourmonthlyallowance.{0,130}weeklylimitis50%ofyourmonthlyallowance/)
+      const table=compact.split('Est.requests/5hrMonthlylimit')[1]||''
+      const charges=compact.split('ModelInputOutputCachereadCachewrite')[1]||''
+      for(const [id,[name,go,plus,i,o,h]] of Object.entries(items[0].goModels)){
+        const title=name.replaceAll(' ','')
+        const cap=table.split(title).find((v,n)=>n&&/^(New)?[0-9]/.test(v))||''
+        const rates=charges.split(title).find((v,n)=>n&&/^(New)?\$/.test(v))||''
+        const peak=id.startsWith('ds')?[i*2,o*2,h*2]:[]
+        const peakLine=peak.length?match(charges.split(title+',Peakhours').at(-1)||'',/^,Weekdays01:00.04:00,06:00.10:00UTC\$([\d.]+)\$([\d.]+)\$([\d.]+)/):[]
+        const current=[...match(cap,/^(?:New)?[\d,]+Go:[\d,]+;GoPlus:[\d,]+\$\d+\$\d+Go:\$(\d+);GoPlus:\$(\d+)/),
+          ...match(rates,/^(?:New)?\$([\d.]+)\$([\d.]+)\$([\d.]+)/),...peakLine]
+        if(current.join()!==[go,plus,i,o,h,...peak].join())throw Error(name+' 的套餐扣费已变动')
+      }
+      return [match(compact,/IndividualsTeamsGo\$([\d.]+)permonth/i),match(compact,/GoPlus\$([\d.]+)permonth/i)]
+    }
+    case 'cop': return ['Pro','Pro\\+','Max'].map(tier=>{
+      const [fee,base,flex,cap]=match(t,new RegExp('Copilot '+tier+' \\$([\\d.]+) USD ([\\d,]+) ([\\d,]+) ([\\d,]+)'))
+      if(base!==100*fee||base+flex!==cap)throw Error('Copilot 基础与弹性额度不匹配')
+      return [fee,cap]
+    })
+    case 'atp': {
+      const values=match(compact.replace(/新用户限时价[\d.]+元\/月/g,''),/Lite套餐Essential套餐Standard套餐Pro套餐定价([\d.]+)元\/月([\d.]+)元\/月([\d.]+)元\/月([\d.]+)元\/月每月限额([\d,]+)Credits([\d,]+)Credits([\d,]+)Credits([\d,]+)Credits/)
+      return values.slice(0,4).map((v,i)=>[v,values[i+4]])
+    }
+    case 'ark': {
+      const fees=match(compact,/CodingPlan个人版计费单价.{0,60}Lite套餐1个月([\d.]+)元\/月.{0,40}Pro套餐1个月([\d.]+)元\/月/)
+      const windows=[...compact.matchAll(/每5小时：最多约([\d,]+)次请求。每周：最多约([\d,]+)次请求。每订阅月：最多约([\d,]+)次请求/g)]
+      if(windows.length!==2)throw Error('方舟额度表变化')
+      return windows.map((w,i)=>[fees[i],...w.slice(1).map(v=>Number(v.replaceAll(',','')))])
+    }
+    case 'afp': {
+      const fees=match(compact,/SmallMediumLargeMax价格([\d.]+)元\/月([\d.]+)元\/月([\d.]+)元\/月([\d.]+)元\/月/)
+      match(compact,/月额度（AFP）20,000100,000250,000500,000周额度（AFP）7,00035,00087,500175,0005小时额度（AFP）2,00010,00025,00050,000日额度（AFP）.{0,40}?10,00050,000125,000250,000/)
+      return fees.map((v,i)=>[v,[20000,100000,250000,500000][i]])
+    }
+    case 'kim': return ['Plus','Pro','Max','Ultra'].map(name=>match(compact,new RegExp(name+'¥([\\d,]+)/月')))
+    case 'kiro': return ['PRO','PRO\\+','PROMAX','POWER'].map(name=>match(compact,new RegExp('KIRO'+name+'\\$([\\d.]+)peruser/month([\\d,]+)creditsPremiummodelsAdd-oncredits\\(\\$0.04/credit\\)','i')))
+    case 'opro': return [100,200,500].map(n=>match(compact,new RegExp('Pro'+n+'\\$([\\d.]+)')))
+    case 'grok': {
+      match(compact,/Premium4xPlus.{0,75}Super15xPlus.{0,75}Ultra50xPlus/i)
+      return ['Plus','Premium','Super','Ultra'].map(name=>match(compact,new RegExp(name+'\\$([\\d.]+)/month')))
+    }
     case 'dstools': return [
       match(compact,/SearchAPI（文字）每1,000次成功请求([\d.]+)元/),
       match(compact,/FetchAPI每1,000次成功请求([\d.]+)元/)
@@ -119,10 +175,37 @@ export async function readTencent(url) {
     await browser.close()
   }
 }
+async function planPage(id,url){
+  const {chromium}=await import('playwright-core')
+  const browser=await chromium.launch({channel:'chrome',chromiumSandbox:true})
+  try{
+    const page=await browser.newPage({locale:id==='big'?'zh-CN':'en-US'})
+    const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:40000})
+    if(!response?.ok())throw Error('订阅页 HTTP '+response?.status())
+    if(id==='go'){
+      await page.getByRole('button',{name:/view all/i}).first().click()
+      await page.getByRole('button',{name:'Pricing',exact:true}).first().click()
+      await page.getByText('Cache write',{exact:true}).first().waitFor()
+    }else{
+      await page.getByText(id==='big'?'连续包月':'Monthly',{exact:true}).first().click()
+      await page.waitForFunction(()=>/Max[\s\S]{0,150}[¥$]\s*\d+\s*\/\s*(月|month)/.test(document.body.innerText))
+    }
+    return await page.locator('body').innerText()
+  }finally{await browser.close()}
+}
+
+async function documentFor(id,src){
+  if(id==='tx')return readTencent(src.url)
+  const parts=[]
+  if(id!=='big'&&id!=='zplan')parts.push(get(src.url+(['gpt','gem','plus','zai','ztools'].includes(id)?'.md':'')))
+  if(src.rules)parts.push(get(src.rules))
+  if(['big','zplan','go'].includes(id))parts.push(planPage(id,src.url))
+  return (await Promise.all(parts)).join('\n')
+}
 async function check(id,src) {
   const items=[...catalog.items,...catalog.tools].filter(x=>x.source===id)
   try{
-    const body=id==='tx'?await readTencent(src.url):await get(src.url+(['gpt','gem','plus','zai','ztools'].includes(id)?'.md':''))
+    const body=await documentFor(id,src)
     const rows=parse(id,body,items)
     validate(items,rows)
     items.forEach((item,i)=>{

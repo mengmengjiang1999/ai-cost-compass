@@ -108,6 +108,77 @@
       "url": "https://mimo.mi.com/docs/zh-CN/tokenplan/Token%20Plan/subscription",
       "verified": "2026-12-17",
       "status": "ok"
+    },
+    "opro": {
+      "title": "ChatGPT Pro 用量分档",
+      "url": "https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "big": {
+      "title": "智谱 GLM Coding Plan",
+      "url": "https://bigmodel.cn/glm-coding",
+      "verified": "2026-12-17",
+      "status": "manual",
+      "rules": "https://docs.bigmodel.cn/cn/coding-plan/overview"
+    },
+    "zplan": {
+      "title": "Z.ai GLM Coding Plan",
+      "url": "https://z.ai/subscribe",
+      "verified": "2026-12-17",
+      "status": "manual",
+      "rules": "https://docs.z.ai/devpack/overview"
+    },
+    "go": {
+      "title": "OpenCode 模型额度与费率",
+      "url": "https://opencode.ai/console/go",
+      "verified": "2026-12-17",
+      "status": "manual",
+      "rules": "https://opencode.ai/docs/console/go/"
+    },
+    "cop": {
+      "title": "GitHub Copilot 个人版",
+      "url": "https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "kiro": {
+      "title": "Kiro 个人版",
+      "url": "https://kiro.dev/pricing/",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "kim": {
+      "title": "Kimi 新版会员",
+      "url": "https://www.kimi.com/help/membership/membership-pricing",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "grok": {
+      "title": "Grok Build（原 Cursor）",
+      "url": "https://grok.com/pricing",
+      "verified": "2026-12-17",
+      "status": "manual",
+      "rules": "https://docs.grok.com/build/agents-window/models-and-pricing"
+    },
+    "atp": {
+      "title": "百炼 Token Plan 个人版",
+      "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
+      "verified": "2026-12-17",
+      "status": "manual"
+    },
+    "ark": {
+      "title": "火山方舟 Coding Plan",
+      "url": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "verified": "2026-12-17",
+      "status": "manual",
+      "rules": "https://docs.volcengine.com/docs/ark/coding-plan-personal-faq?lang=zh"
+    },
+    "afp": {
+      "title": "火山方舟 Agent Plan",
+      "url": "https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh",
+      "verified": "2026-12-17",
+      "status": "manual"
     }
   },
   "items": [
@@ -326,18 +397,18 @@
       "prices": [
         20
       ],
-      "note": "含 Codex · 用量随任务与模型变化，API Key 单独计费"
+      "note": "含 Codex，与 ChatGPT 共用 5 小时及每周额度，模型与任务影响消耗。"
     },
     {
       "id": "plus15",
-      "source": "plus",
-      "name": "ChatGPT Pro",
+      "source": "opro",
+      "name": "ChatGPT Pro 100",
       "icon": "openai",
       "currency": "USD",
       "prices": [
         100
       ],
-      "note": "含 Codex · 取最低月费档，API Key 单独计费"
+      "note": "ChatGPT 与 Codex 共享周额度。Pro 三档依次增加，未公布固定 Token 数。"
     },
     {
       "id": "pro16",
@@ -348,7 +419,8 @@
       "prices": [
         20
       ],
-      "note": "含 Claude Code · 5 小时和每周用量限制"
+      "note": "含 Claude Code · 5 小时和每周用量限制",
+      "relative": 1
     },
     {
       "id": "pro17",
@@ -359,7 +431,8 @@
       "prices": [
         100
       ],
-      "note": "含 Claude Code · 5 小时和每周额度为 Pro 的 5 倍"
+      "note": "含 Claude Code · 5 小时和每周额度为 Pro 的 5 倍",
+      "relative": 5
     },
     {
       "id": "pro18",
@@ -370,7 +443,8 @@
       "prices": [
         200
       ],
-      "note": "含 Claude Code · 周额度为 Pro 的 10 倍"
+      "note": "含 Claude Code · 周额度为 Pro 的 10 倍",
+      "relative": 10
     },
     {
       "id": "dsocr19",
@@ -542,6 +616,613 @@
         82000000000
       ],
       "note": "小米国内个人月包 · 仅限合规编程工具，非自动化脚本。"
+    },
+    {
+      "id": "opro0",
+      "source": "opro",
+      "name": "ChatGPT Pro 200",
+      "icon": "openai",
+      "currency": "USD",
+      "kind": "dynamic",
+      "prices": [
+        200
+      ],
+      "note": "ChatGPT 与 Codex 共享周额度。Pro 三档依次增加，未公布固定 Token 数。"
+    },
+    {
+      "id": "opro1",
+      "source": "opro",
+      "name": "ChatGPT Pro 500",
+      "icon": "openai",
+      "currency": "USD",
+      "kind": "dynamic",
+      "prices": [
+        500
+      ],
+      "note": "ChatGPT 与 Codex 共享周额度。Pro 三档依次增加，未公布固定 Token 数。"
+    },
+    {
+      "id": "big0",
+      "source": "big",
+      "name": "智谱 GLM Lite",
+      "icon": "zhipu-color",
+      "currency": "CNY",
+      "kind": "points",
+      "prices": [
+        118,
+        2000,
+        10000
+      ],
+      "note": "限支持的编程工具。每笔积分消耗 5 小时后返还，周额度按下单起每 7 天刷新。"
+    },
+    {
+      "id": "big1",
+      "source": "big",
+      "name": "智谱 GLM Pro",
+      "icon": "zhipu-color",
+      "currency": "CNY",
+      "kind": "points",
+      "prices": [
+        538,
+        12000,
+        60000
+      ],
+      "note": "限支持的编程工具。每笔积分消耗 5 小时后返还，周额度按下单起每 7 天刷新。"
+    },
+    {
+      "id": "big2",
+      "source": "big",
+      "name": "智谱 GLM Max",
+      "icon": "zhipu-color",
+      "currency": "CNY",
+      "kind": "points",
+      "prices": [
+        1078,
+        28000,
+        140000
+      ],
+      "note": "限支持的编程工具。每笔积分消耗 5 小时后返还，周额度按下单起每 7 天刷新。"
+    },
+    {
+      "id": "zplan0",
+      "source": "zplan",
+      "name": "Z.ai GLM Lite",
+      "icon": "zhipu-color",
+      "currency": "USD",
+      "kind": "points",
+      "prices": [
+        18,
+        2000,
+        10000
+      ],
+      "note": "限支持的编程工具。每笔积分消耗 5 小时后返还，周额度按下单起每 7 天刷新。"
+    },
+    {
+      "id": "zplan1",
+      "source": "zplan",
+      "name": "Z.ai GLM Pro",
+      "icon": "zhipu-color",
+      "currency": "USD",
+      "kind": "points",
+      "prices": [
+        80,
+        12000,
+        60000
+      ],
+      "note": "限支持的编程工具。每笔积分消耗 5 小时后返还，周额度按下单起每 7 天刷新。"
+    },
+    {
+      "id": "zplan2",
+      "source": "zplan",
+      "name": "Z.ai GLM Max",
+      "icon": "zhipu-color",
+      "currency": "USD",
+      "kind": "points",
+      "prices": [
+        168,
+        28000,
+        140000
+      ],
+      "note": "限支持的编程工具。每笔积分消耗 5 小时后返还，周额度按下单起每 7 天刷新。"
+    },
+    {
+      "id": "go0",
+      "source": "go",
+      "name": "OpenCode Go",
+      "icon": "opencode",
+      "currency": "USD",
+      "kind": "go",
+      "prices": [
+        10
+      ],
+      "note": "从首次用量起 5 小时限月池 20%，周一 UTC 零点重置 50% 周限额。多模型按各自消耗占上限的比例共用一池，不能相加。可选余额续用。",
+      "goModels": {
+        "ds0": [
+          "DeepSeek V4.1 Flash 1214",
+          100,
+          200,
+          0.15,
+          0.6,
+          0.003
+        ],
+        "ds1": [
+          "DeepSeek V4 Pro",
+          15,
+          60,
+          0.66,
+          1.98,
+          0.022
+        ],
+        "mi1": [
+          "MiMo-V2.6-Flash",
+          60,
+          120,
+          0.14,
+          0.28,
+          0.0028
+        ],
+        "mi2": [
+          "MiMo-V2.6-Pro",
+          15,
+          60,
+          0.435,
+          0.87,
+          0.0036
+        ],
+        "glm1": [
+          "GLM-5.3-Flash",
+          60,
+          180,
+          0.15,
+          0.5,
+          0.03
+        ],
+        "glm3": [
+          "GLM-5.4",
+          15,
+          60,
+          1.4,
+          4.4,
+          0.26
+        ],
+        "gpt3": [
+          "GPT-6 Luna",
+          15,
+          60,
+          0.1,
+          0.5,
+          0.01
+        ],
+        "anth7": [
+          "Claude Haiku 5.5",
+          15,
+          60,
+          0.1,
+          0.5,
+          0.01
+        ],
+        "qw2": [
+          "Qwen4 Max",
+          15,
+          60,
+          1.5,
+          4.5,
+          0.075
+        ]
+      }
+    },
+    {
+      "id": "go1",
+      "source": "go",
+      "name": "OpenCode Go Plus",
+      "icon": "opencode",
+      "currency": "USD",
+      "kind": "go",
+      "prices": [
+        40
+      ],
+      "note": "从首次用量起 5 小时限月池 20%，周一 UTC 零点重置 50% 周限额。多模型按各自消耗占上限的比例共用一池，不能相加。可选余额续用。",
+      "goModels": {
+        "ds0": [
+          "DeepSeek V4.1 Flash 1214",
+          100,
+          200,
+          0.15,
+          0.6,
+          0.003
+        ],
+        "ds1": [
+          "DeepSeek V4 Pro",
+          15,
+          60,
+          0.66,
+          1.98,
+          0.022
+        ],
+        "mi1": [
+          "MiMo-V2.6-Flash",
+          60,
+          120,
+          0.14,
+          0.28,
+          0.0028
+        ],
+        "mi2": [
+          "MiMo-V2.6-Pro",
+          15,
+          60,
+          0.435,
+          0.87,
+          0.0036
+        ],
+        "glm1": [
+          "GLM-5.3-Flash",
+          60,
+          180,
+          0.15,
+          0.5,
+          0.03
+        ],
+        "glm3": [
+          "GLM-5.4",
+          15,
+          60,
+          1.4,
+          4.4,
+          0.26
+        ],
+        "gpt3": [
+          "GPT-6 Luna",
+          15,
+          60,
+          0.1,
+          0.5,
+          0.01
+        ],
+        "anth7": [
+          "Claude Haiku 5.5",
+          15,
+          60,
+          0.1,
+          0.5,
+          0.01
+        ],
+        "qw2": [
+          "Qwen4 Max",
+          15,
+          60,
+          1.5,
+          4.5,
+          0.075
+        ]
+      }
+    },
+    {
+      "id": "cop0",
+      "source": "cop",
+      "name": "GitHub Copilot Pro",
+      "icon": "githubcopilot",
+      "currency": "USD",
+      "kind": "meter",
+      "prices": [
+        10,
+        1500
+      ],
+      "note": "先用基础额度，再用浮动赠额。每 AI Credit 抵 $0.01，按模型和用量扣减，代码补全另算。"
+    },
+    {
+      "id": "cop1",
+      "source": "cop",
+      "name": "GitHub Copilot Pro+",
+      "icon": "githubcopilot",
+      "currency": "USD",
+      "kind": "meter",
+      "prices": [
+        39,
+        7000
+      ],
+      "note": "先用基础额度，再用浮动赠额。每 AI Credit 抵 $0.01，按模型和用量扣减，代码补全另算。"
+    },
+    {
+      "id": "cop2",
+      "source": "cop",
+      "name": "GitHub Copilot Max",
+      "icon": "githubcopilot",
+      "currency": "USD",
+      "kind": "meter",
+      "prices": [
+        100,
+        20000
+      ],
+      "note": "先用基础额度，再用浮动赠额。每 AI Credit 抵 $0.01，按模型和用量扣减，代码补全另算。"
+    },
+    {
+      "id": "kiro0",
+      "source": "kiro",
+      "name": "Kiro Pro",
+      "icon": "kiro-color",
+      "currency": "USD",
+      "kind": "meter",
+      "prices": [
+        20,
+        1000
+      ],
+      "note": "按任务复杂度和模型消耗 Credits。可按 $0.04 / Credit 另购，未计试用赠额。"
+    },
+    {
+      "id": "kiro1",
+      "source": "kiro",
+      "name": "Kiro Pro+",
+      "icon": "kiro-color",
+      "currency": "USD",
+      "kind": "meter",
+      "prices": [
+        40,
+        2000
+      ],
+      "note": "按任务复杂度和模型消耗 Credits。可按 $0.04 / Credit 另购，未计试用赠额。"
+    },
+    {
+      "id": "kiro2",
+      "source": "kiro",
+      "name": "Kiro Pro Max",
+      "icon": "kiro-color",
+      "currency": "USD",
+      "kind": "meter",
+      "prices": [
+        100,
+        5000
+      ],
+      "note": "按任务复杂度和模型消耗 Credits。可按 $0.04 / Credit 另购，未计试用赠额。"
+    },
+    {
+      "id": "kiro3",
+      "source": "kiro",
+      "name": "Kiro Power",
+      "icon": "kiro-color",
+      "currency": "USD",
+      "kind": "meter",
+      "prices": [
+        200,
+        10000
+      ],
+      "note": "按任务复杂度和模型消耗 Credits。可按 $0.04 / Credit 另购，未计试用赠额。"
+    },
+    {
+      "id": "kim0",
+      "source": "kim",
+      "name": "Kimi Plus",
+      "icon": "kimi-color",
+      "currency": "CNY",
+      "kind": "dynamic",
+      "prices": [
+        99
+      ],
+      "note": "新版含 Kimi Code，滚动 5 小时限制，无独立周限额。月度池由各功能共享。Agent 倍率不保证等比例的代码请求数。",
+      "relative": 2
+    },
+    {
+      "id": "kim1",
+      "source": "kim",
+      "name": "Kimi Pro",
+      "icon": "kimi-color",
+      "currency": "CNY",
+      "kind": "dynamic",
+      "prices": [
+        199
+      ],
+      "note": "新版含 Kimi Code，滚动 5 小时限制，无独立周限额。月度池由各功能共享。Agent 倍率不保证等比例的代码请求数。",
+      "relative": 4
+    },
+    {
+      "id": "kim2",
+      "source": "kim",
+      "name": "Kimi Max",
+      "icon": "kimi-color",
+      "currency": "CNY",
+      "kind": "dynamic",
+      "prices": [
+        699
+      ],
+      "note": "新版含 Kimi Code，滚动 5 小时限制，无独立周限额。月度池由各功能共享。Agent 倍率不保证等比例的代码请求数。",
+      "relative": 14
+    },
+    {
+      "id": "kim3",
+      "source": "kim",
+      "name": "Kimi Ultra",
+      "icon": "kimi-color",
+      "currency": "CNY",
+      "kind": "dynamic",
+      "prices": [
+        1399
+      ],
+      "note": "新版含 Kimi Code，滚动 5 小时限制，无独立周限额。月度池由各功能共享。Agent 倍率不保证等比例的代码请求数。",
+      "relative": 28
+    },
+    {
+      "id": "grok0",
+      "source": "grok",
+      "name": "Grok Build Plus",
+      "icon": "grok",
+      "currency": "USD",
+      "kind": "dynamic",
+      "prices": [
+        8
+      ],
+      "note": "原 Cursor。Grok 和 Build 共用周池，Plus 不含第三方模型，Premium 起可用预付余额另购。旧版套餐另计。",
+      "relative": 1
+    },
+    {
+      "id": "grok1",
+      "source": "grok",
+      "name": "Grok Build Premium",
+      "icon": "grok",
+      "currency": "USD",
+      "kind": "dynamic",
+      "prices": [
+        30
+      ],
+      "note": "原 Cursor。Grok 和 Build 共用周池，Plus 不含第三方模型，Premium 起可用预付余额另购。旧版套餐另计。",
+      "relative": 4
+    },
+    {
+      "id": "grok2",
+      "source": "grok",
+      "name": "Grok Build Super",
+      "icon": "grok",
+      "currency": "USD",
+      "kind": "dynamic",
+      "prices": [
+        100
+      ],
+      "note": "原 Cursor。Grok 和 Build 共用周池，Plus 不含第三方模型，Premium 起可用预付余额另购。旧版套餐另计。",
+      "relative": 15
+    },
+    {
+      "id": "grok3",
+      "source": "grok",
+      "name": "Grok Build Ultra",
+      "icon": "grok",
+      "currency": "USD",
+      "kind": "dynamic",
+      "prices": [
+        200
+      ],
+      "note": "原 Cursor。Grok 和 Build 共用周池，Plus 不含第三方模型，Premium 起可用预付余额另购。旧版套餐另计。",
+      "relative": 50
+    },
+    {
+      "id": "atp0",
+      "source": "atp",
+      "name": "百炼 Token Plan Lite",
+      "icon": "alibaba-color",
+      "currency": "CNY",
+      "kind": "meter",
+      "prices": [
+        39,
+        20000
+      ],
+      "note": "北京地域。文本、视觉与内置工具共享额度。额外用量包 ¥100 / 2 万 Credits，最多 5 包，单包有效 1 个月。"
+    },
+    {
+      "id": "atp1",
+      "source": "atp",
+      "name": "百炼 Token Plan Essential",
+      "icon": "alibaba-color",
+      "currency": "CNY",
+      "kind": "meter",
+      "prices": [
+        79,
+        45000
+      ],
+      "note": "北京地域。文本、视觉与内置工具共享额度。额外用量包 ¥100 / 2 万 Credits，最多 5 包，单包有效 1 个月。"
+    },
+    {
+      "id": "atp2",
+      "source": "atp",
+      "name": "百炼 Token Plan Standard",
+      "icon": "alibaba-color",
+      "currency": "CNY",
+      "kind": "meter",
+      "prices": [
+        139,
+        80000
+      ],
+      "note": "北京地域。文本、视觉与内置工具共享额度。额外用量包 ¥100 / 2 万 Credits，最多 5 包，单包有效 1 个月。"
+    },
+    {
+      "id": "atp3",
+      "source": "atp",
+      "name": "百炼 Token Plan Pro",
+      "icon": "alibaba-color",
+      "currency": "CNY",
+      "kind": "meter",
+      "prices": [
+        312,
+        200000
+      ],
+      "note": "北京地域。文本、视觉与内置工具共享额度。额外用量包 ¥100 / 2 万 Credits，最多 5 包，单包有效 1 个月。"
+    },
+    {
+      "id": "ark0",
+      "source": "ark",
+      "name": "火山方舟 Coding Plan Lite",
+      "icon": "volcengine-color",
+      "currency": "CNY",
+      "prices": [
+        40,
+        1200,
+        9000,
+        18000
+      ],
+      "note": "按 Seed 2.0 Lite 在 Claude Code 未开 Agent Team 时估算。周一重置，耗尽需等待，实际随上下文变化。"
+    },
+    {
+      "id": "ark1",
+      "source": "ark",
+      "name": "火山方舟 Coding Plan Pro",
+      "icon": "volcengine-color",
+      "currency": "CNY",
+      "prices": [
+        200,
+        6000,
+        45000,
+        90000
+      ],
+      "note": "按 Seed 2.0 Lite 在 Claude Code 未开 Agent Team 时估算。周一重置，耗尽需等待，实际随上下文变化。"
+    },
+    {
+      "id": "afp0",
+      "source": "afp",
+      "name": "火山方舟 Agent Plan Small",
+      "icon": "volcengine-color",
+      "currency": "CNY",
+      "kind": "meter",
+      "prices": [
+        40,
+        20000
+      ],
+      "note": "文本模型每 5 小时上限为月额的 10%，每周 35%。视觉、语音与 Harness 另按日限 50%，共用月池。可选超额后付费。"
+    },
+    {
+      "id": "afp1",
+      "source": "afp",
+      "name": "火山方舟 Agent Plan Medium",
+      "icon": "volcengine-color",
+      "currency": "CNY",
+      "kind": "meter",
+      "prices": [
+        200,
+        100000
+      ],
+      "note": "文本模型每 5 小时上限为月额的 10%，每周 35%。视觉、语音与 Harness 另按日限 50%，共用月池。可选超额后付费。"
+    },
+    {
+      "id": "afp2",
+      "source": "afp",
+      "name": "火山方舟 Agent Plan Large",
+      "icon": "volcengine-color",
+      "currency": "CNY",
+      "kind": "meter",
+      "prices": [
+        500,
+        250000
+      ],
+      "note": "文本模型每 5 小时上限为月额的 10%，每周 35%。视觉、语音与 Harness 另按日限 50%，共用月池。可选超额后付费。"
+    },
+    {
+      "id": "afp3",
+      "source": "afp",
+      "name": "火山方舟 Agent Plan Max",
+      "icon": "volcengine-color",
+      "currency": "CNY",
+      "kind": "meter",
+      "prices": [
+        1000,
+        500000
+      ],
+      "note": "文本模型每 5 小时上限为月额的 10%，每周 35%。视觉、语音与 Harness 另按日限 50%，共用月池。可选超额后付费。"
     }
   ],
   "tools": [

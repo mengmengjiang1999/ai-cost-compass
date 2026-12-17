@@ -2,18 +2,18 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI 费用指南针 · Coding Plan 与 API 成本对比</title>
+<title>AI 费用指南针 · 订阅套餐与 API 成本对比</title>
 <meta name="description" content="按编程、对话、写作、自动化与 PDF 识别用量，比较 AI 订阅和 API 的实际预算，查看模型单价和套餐额度。">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header><div class="wrap top">
   <a class="brand" href="./"><img src="mark.svg" width="34" alt="">AI 费用指南针</a>
-  <nav><a class="active" href="./">费用对比</a><button id="prices">价格数据</button><button id="help">计算说明</button></nav>
+  <nav><a class="active" href="./">费用对比</a><button id="plans">订阅套餐</button><button id="prices">价格数据</button><button id="help">计算说明</button></nav>
   <div class="end"><button id="stamp">正在读取价格</button><a id="github" href="https://github.com/mengmengjiang1999/ai-cost-compass" target="_blank" rel="noopener" aria-label="GitHub 源码"></a></div>
 </div></header>
 <main class="wrap">
-  <div class="hero"><div><h1>AI 使用成本计算器</h1><p>按使用习惯比较 Coding Plan、个人订阅、API 和 PDF 识别费用。</p></div></div>
+  <div class="hero"><div><h1>AI 使用成本计算器</h1><p>按使用习惯比较 订阅套餐、API 和 PDF 识别费用。</p></div></div>
   <div class="layout">
     <aside class="card">
       <div class="heading"><h2 id="usageTitle">使用偏好</h2><button id="reset">重置</button></div>
@@ -60,11 +60,11 @@
         <span>示例用量，可按账单中的每页平均 Token 修改。</span></div>
       </div>
       <div class="stats" aria-live="polite"></div>
-      <section class="card duel" id="comparison" hidden aria-label="Coding Plan 与按量 API 对比">
-        <div class="heading"><h2>Coding Plan 与按量 API</h2><span id="scope"></span></div>
+      <section class="card duel" id="comparison" hidden aria-label="订阅套餐与按量 API 对比">
+        <div class="heading"><h2>订阅套餐与按量 API</h2><span id="scope"></span></div>
         <div class="duel-sides">
           <div class="duel-side">
-            <label for="comparePlan">编程套餐</label>
+            <label for="comparePlan">订阅套餐</label>
             <select id="comparePlan"></select>
             <div id="planBill"></div>
           </div>
@@ -74,8 +74,12 @@
             <div id="apiBill"></div>
           </div>
         </div>
+        <div id="measure" class="ocr-fields"></div>
+        <div id="glmParams"></div>
         <div id="verdict" aria-live="polite"></div>
         <div id="quotas"></div>
+        <div id="economics"></div>
+        <button id="openGuide">查看全部套餐的额度与用满单价 →</button>
         <details id="compareDetail">
           <summary>计费明细与适用范围</summary>
           <div id="comparisonNotes"></div>
