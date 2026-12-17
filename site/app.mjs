@@ -224,7 +224,7 @@ function renderComparison(list){
  '额度随任务变化。'+(s.actualTasks?'按每月实际完成 '+fmt(s.actualTasks)+' 项，每项分摊 '+money(monthlyFee/s.actualTasks)+'。':'填写实测月任务数可算每项成本。')
  if(capacity>=1&&coding){
    const tasks=Math.floor(capacity)*s.days
-   const avg=n=>fmt(+(monthlyFee/n).toPrecision(4))
+   const avg=n=>(monthlyFee/n).toLocaleString('zh-CN',{maximumSignificantDigits:4})
    $('#economics').innerHTML+='<p>按当前使用时段和每问调用量，每月约可提问 '+fmt(Math.floor(capacity)*s.days)+' 次。按此用量的一半计算，每问约 '+sym(s.currency)+avg(tasks/2)+'，用满约 '+sym(s.currency)+avg(tasks)+'。仅摊基础费。</p>'
  }
  const factor=s.currency==='CNY'?1:s.rate
@@ -452,4 +452,5 @@ $('#plans').onclick=$('#openGuide').onclick=()=>planGuide({db,state:s,show,sourc
  sync()
  $('#comparison').scrollIntoView({block:'start'})
 }})
+for(const button of document.querySelectorAll('nav button'))button.disabled=false
 if(new URLSearchParams(location.search).get('view')==='plans')$('#plans').click()

@@ -117,7 +117,7 @@ export function parse(id,html,items) {
       const values=match(compact,/Lite套餐Pro套餐原价([\d.]+)元\/月([\d.]+)元\/月用量限制每5小时：最多约([\d,]+)次请求每周：最多约([\d,]+)次请求每订阅月：最多约([\d,]+)次请求每5小时：最多约([\d,]+)次请求每周：最多约([\d,]+)次请求每订阅月：最多约([\d,]+)次请求/)
       return [[0,2,3,4],[1,5,6,7]].map(cols=>cols.map(i=>values[i]))
     }
-    case 'plus': return ['Plus','Pro'].map(name=>match(html.replace(/\s+/g,' '),new RegExp('name="'+name+'" [^>]{0,240}?price="\\$([\\d.]+)" interval="/month"')))
+    case 'plus': return [match(html.replace(/\s+/g,' '),/name="Plus" [^>]{0,240}?price="\$([\d.]+)" interval="\/month"/)]
     case 'gpt': {
       const standard=t.split('gpt-6.3-astra | $')[0]
       if(!/Standard/i.test(standard)||!/Short context input.*?Short context output.*?Short context cached input/i.test(standard)) throw Error('标准价表头变化')

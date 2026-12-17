@@ -45,7 +45,9 @@ test('解析器不跨到相邻模型、不接受空白页面或异常价格',()=
 })
 test('解析订阅月费、请求上限和 Markdown 报价',()=>{
  assert.deepEqual(parse('tx','Lite 套餐 Pro 套餐 原价 40元/月 200元/月 用量限制 每 5 小时：最多约 1,200 次请求 每周：最多约 9,000 次请求 每订阅月：最多约 18,000 次请求 每5小时：最多约6,000次请求每周：最多约45,000次请求每订阅月：最多约90,000次请求'),[plan.prices,[200,6000,45000,90000]])
- assert.deepEqual(parse('plus','<PricingCard name="Plus" price="$20" interval="/month"><PricingCard name="Pro" price="$100" interval="/month">'),[[20],[100]])
+ assert.equal(items.filter(x=>x.source==='plus').length,1)
+ assert.deepEqual(parse('opro','Pro 100 $100 Pro 200 $200 Pro 500 $500'),[[100],[200],[500]])
+ assert.deepEqual(parse('plus','<PricingCard name="Plus" price="$20" interval="/month"><PricingCard name="Pro" price="$100" interval="/month">'),[[20]])
  assert.deepEqual(parse('gpt','Standard | Short context input | Short context output | Short context cached input | gpt-6.3-astra | $8 | $40 | $0.4 |',[{name:'GPT-6.3 Astra'}]),[[8,40,.4]])
  assert.deepEqual(parse('gem','## Gemini 4 Carbon example Standard <table>Input price Not available $4.00 Output price (including thinking tokens) Not available $20.00 Context caching price Not available $0.20</table>'),[[4,20,.2]])
 })
