@@ -59,19 +59,19 @@
       "title": "DeepSeek OCR",
       "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     },
     "vision": {
       "title": "Google Cloud Vision",
       "url": "https://cloud.google.com/vision/pricing?hl=en",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     },
     "mistral": {
       "title": "Mistral OCR",
       "url": "https://docs.mistral.ai/inference/pricing?currency=usd",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     }
   },
   "items": [
