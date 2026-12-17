@@ -47,7 +47,7 @@
       "title": "ChatGPT 与 Codex",
       "url": "https://learn.chatgpt.com/docs/pricing",
       "verified": "2026-12-17",
-      "status": "ok"
+      "status": "review"
     },
     "pro": {
       "title": "Claude 个人版",
@@ -113,72 +113,72 @@
       "title": "ChatGPT Pro 用量分档",
       "url": "https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     },
     "big": {
       "title": "智谱 GLM Coding Plan",
       "url": "https://bigmodel.cn/glm-coding",
       "verified": "2026-12-17",
-      "status": "manual",
+      "status": "ok",
       "rules": "https://docs.bigmodel.cn/cn/coding-plan/overview"
     },
     "zplan": {
       "title": "Z.ai GLM Coding Plan",
       "url": "https://z.ai/subscribe",
       "verified": "2026-12-17",
-      "status": "manual",
+      "status": "ok",
       "rules": "https://docs.z.ai/devpack/overview"
     },
     "go": {
       "title": "OpenCode 模型额度与费率",
       "url": "https://opencode.ai/console/go",
       "verified": "2026-12-17",
-      "status": "manual",
+      "status": "ok",
       "rules": "https://opencode.ai/docs/console/go/"
     },
     "cop": {
       "title": "GitHub Copilot 个人版",
       "url": "https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     },
     "kiro": {
       "title": "Kiro 个人版",
       "url": "https://kiro.dev/pricing/",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     },
     "kim": {
       "title": "Kimi 新版会员",
       "url": "https://www.kimi.com/help/membership/membership-pricing",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     },
     "grok": {
       "title": "Grok Build（原 Cursor）",
       "url": "https://grok.com/pricing",
       "verified": "2026-12-17",
-      "status": "manual",
+      "status": "ok",
       "rules": "https://docs.grok.com/build/agents-window/models-and-pricing"
     },
     "atp": {
       "title": "百炼 Token Plan 个人版",
       "url": "https://help.aliyun.com/zh/model-studio/token-plan-personal-overview",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     },
     "ark": {
       "title": "火山方舟 Coding Plan",
       "url": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
       "verified": "2026-12-17",
-      "status": "manual",
+      "status": "ok",
       "rules": "https://docs.volcengine.com/docs/ark/coding-plan-personal-faq?lang=zh"
     },
     "afp": {
       "title": "火山方舟 Agent Plan",
       "url": "https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh",
       "verified": "2026-12-17",
-      "status": "manual"
+      "status": "ok"
     }
   },
   "items": [
