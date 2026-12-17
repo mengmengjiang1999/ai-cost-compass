@@ -25,6 +25,10 @@ jobs:
         with:
           node-version: 22
       - run: node --check site/app.mjs && node --test scripts/test.mjs
+      - name: Install browser reader for the dynamic price table
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check official prices and retain verified fallback
         if: github.event_name != 'push'
         run: |

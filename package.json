@@ -1,0 +1,11 @@
+{
+  "name": "ai-cost-compass",
+  "private": true,
+  "scripts": {
+    "test": "node --test scripts/test.mjs",
+    "prices": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1"
+  }
+}

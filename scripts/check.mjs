@@ -63,10 +63,23 @@ async function get(url) {
   if(!downloads.has(url)) downloads.set(url,run('curl',['--fail','--silent','--show-error','--location','--proto','=https','--compressed','--retry','1','--max-time','35',url],{maxBuffer:12e6}).then(r=>r.stdout))
   return downloads.get(url)
 }
+// Tencent Cloud loads the plan table after the initial document.
+export async function readTencent(url) {
+  const {chromium}=await import('playwright-core')
+  const browser=await chromium.launch({channel:'chrome',chromiumSandbox:true})
+  try {
+    const page=await browser.newPage()
+    await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000})
+    await page.getByText('原价',{exact:true}).first().waitFor({timeout:20000})
+    return await page.locator('body').innerText()
+  } finally {
+    await browser.close()
+  }
+}
 async function check(id,src) {
   const items=catalog.items.filter(x=>x.source===id)
   try{
-    const body=await get(src.url+(['gpt','gem','plus'].includes(id)?'.md':''))
+    const body=id==='tx'?await readTencent(src.url):await get(src.url+(['gpt','gem','plus'].includes(id)?'.md':''))
     const rows=parse(id,body,items)
     validate(items,rows)
     items.forEach((item,i)=>{

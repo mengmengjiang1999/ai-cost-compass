@@ -34,4 +34,4 @@ node --test scripts/test.mjs
 python3 -m http.server 8753 --bind 127.0.0.1 --directory site
 ```
 
-打开 http://127.0.0.1:8753/ 。品牌图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)，见 [MIT 许可](site/icons/LICENSE.txt)。各商标归相应权利人所有。
+打开 http://127.0.0.1:8753/ 。如需执行每日核验，另需安装 Google Chrome 并运行 `npm ci --ignore-scripts`。只有腾讯云动态表格依赖 Playwright Core，浏览器不可用时保留旧值。品牌图标来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)，见 [MIT 许可](site/icons/LICENSE.txt)。各商标归相应权利人所有。
