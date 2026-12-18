@@ -53,7 +53,8 @@
       "title": "Claude 个人版",
       "url": "https://claude.com/pricing",
       "verified": "2026-12-18",
-      "status": "ok"
+      "status": "ok",
+      "termVerified": "2026-12-18"
     },
     "dsocr": {
       "title": "DeepSeek OCR",
@@ -107,7 +108,8 @@
       "title": "小米 Token Plan 个人版",
       "url": "https://mimo.mi.com/docs/zh-CN/tokenplan/Token%20Plan/subscription",
       "verified": "2026-12-18",
-      "status": "ok"
+      "status": "ok",
+      "termVerified": "2026-12-18"
     },
     "opro": {
       "title": "ChatGPT Pro 用量分档",
@@ -119,22 +121,25 @@
       "title": "智谱 GLM Coding Plan",
       "url": "https://bigmodel.cn/glm-coding",
       "verified": "2026-12-18",
-      "status": "review",
-      "rules": "https://docs.bigmodel.cn/cn/coding-plan/overview"
+      "status": "ok",
+      "rules": "https://docs.bigmodel.cn/cn/coding-plan/overview",
+      "termVerified": "2026-12-18"
     },
     "zplan": {
       "title": "Z.ai GLM Coding Plan",
       "url": "https://z.ai/subscribe",
       "verified": "2026-12-18",
       "status": "ok",
-      "rules": "https://docs.z.ai/devpack/overview"
+      "rules": "https://docs.z.ai/devpack/overview",
+      "termVerified": "2026-12-18"
     },
     "go": {
       "title": "OpenCode 模型额度与费率",
       "url": "https://opencode.ai/console/go",
       "verified": "2026-12-18",
       "status": "ok",
-      "rules": "https://opencode.ai/docs/console/go/"
+      "rules": "https://opencode.ai/docs/console/go/",
+      "termVerified": "2026-12-18"
     },
     "cop": {
       "title": "GitHub Copilot 个人版",
@@ -152,7 +157,8 @@
       "title": "Kimi 新版会员",
       "url": "https://www.kimi.com/help/membership/membership-pricing",
       "verified": "2026-12-18",
-      "status": "ok"
+      "status": "ok",
+      "termVerified": "2026-12-18"
     },
     "grok": {
       "title": "Grok Build（原 Cursor）",
@@ -171,14 +177,15 @@
       "title": "火山方舟 Coding Plan",
       "url": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
       "verified": "2026-12-18",
-      "status": "review",
-      "rules": "https://docs.volcengine.com/docs/ark/coding-plan-personal-faq?lang=zh"
+      "status": "ok",
+      "rules": "https://docs.volcengine.com/docs/ark/coding-plan-personal-faq?lang=zh",
+      "termVerified": "2026-12-18"
     },
     "afp": {
       "title": "火山方舟 Agent Plan",
       "url": "https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh",
       "verified": "2026-12-18",
-      "status": "ok"
+      "status": "review"
     },
     "obiz": {
       "title": "ChatGPT Business",
