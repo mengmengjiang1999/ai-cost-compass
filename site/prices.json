@@ -119,7 +119,7 @@
       "title": "智谱 GLM Coding Plan",
       "url": "https://bigmodel.cn/glm-coding",
       "verified": "2026-12-18",
-      "status": "ok",
+      "status": "review",
       "rules": "https://docs.bigmodel.cn/cn/coding-plan/overview"
     },
     "zplan": {
@@ -171,7 +171,7 @@
       "title": "火山方舟 Coding Plan",
       "url": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
       "verified": "2026-12-18",
-      "status": "ok",
+      "status": "review",
       "rules": "https://docs.volcengine.com/docs/ark/coding-plan-personal-faq?lang=zh"
     },
     "afp": {
@@ -184,19 +184,19 @@
       "title": "ChatGPT Business",
       "url": "https://help.openai.com/en/articles/8792536-managing-billing-and-seats-in-chatgpt-business",
       "verified": "2026-12-18",
-      "status": "manual"
+      "status": "ok"
     },
     "ogrant": {
       "title": "OpenAI API 赠额",
       "url": "https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions",
       "verified": "2026-12-18",
-      "status": "manual"
+      "status": "ok"
     },
     "orange": {
       "title": "Codex 本地消息估计",
       "url": "https://learn.chatgpt.com/docs/pricing",
       "verified": "2026-12-18",
-      "status": "manual"
+      "status": "ok"
     }
   },
   "items": [
