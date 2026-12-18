@@ -1,29 +1,35 @@
+import {isChatGPT} from './chatgpt.mjs'
 import {allowance,effective} from './subscriptions.mjs'
 
 const fmt=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:2})
-export function planGuide({db,state,show,source,logo,choose}){
+export function planGuide({db,state,show,source,logo,choose,openChat}){
   const $=q=>document.querySelector(q)
   const go=db.items.find(x=>x.kind==='go')
   const plans=db.items.filter(x=>x.kind!=='ocr'&&(x.kind||x.prices.length!==3))
-  const order=['big','zplan','go','miplan','tx','ali','ark','atp','afp','cop','kiro','kim','plus','opro','pro','grok']
+  const order=['big','zplan','go','miplan','tx','ali','ark','atp','afp','cop','kiro','kim','plus','opro','obiz','pro','grok']
   plans.sort((a,b)=>order.indexOf(a.source)-order.indexOf(b.source))
   show('订阅套餐 · '+plans.length+' 档',`
     <div class="guideTools">
       <label>假设用掉 <b id="usageLabel"></b><input type="range" min="0" max="100" value="50" id="fill"></label>
-      <select aria-label="选择供应商" id="vendor"><option value="">全部厂商</option>${order.map(id=>'<option value="'+id+'">'+db.sources[id].title+'</option>').join('')}</select>
+      <select aria-label="选择供应商" id="vendor"><option value="">全部厂商</option>${order.filter(id=>!['opro','obiz'].includes(id)).map(id=>'<option value="'+id+'">'+(id==='plus'?'ChatGPT 全部档位':db.sources[id].title)+'</option>').join('')}</select>
       <label>OpenCode 用 <select id="goModel">${Object.entries(go.goModels).map(([id,[name]])=>'<option value="'+id+'">'+name+'</option>').join('')}</select></label>
     </div>
-    <p>按原币月付，未用满仍付整月。单价 = 月费 ÷ 已用额度。不同平台的积分不能互换。短时限额可能让你用不满月额。</p>
+    <p><button id="cgGuide">对比 ChatGPT 全部档位与 API 赠额 →</button></p>
+    <p id="guideTip">按原币月付，未用满仍付整月。单价 = 月费 ÷ 已用额度。不同平台的积分不能互换。短时限额可能让你用不满月额。</p>
     <div id="guideList"></div>`)
   const goSelect=$('#goModel')
   goSelect.value=allowance(go,state).model
   const fill=$('#fill')
   const vendor=$('#vendor')
+  $('#cgGuide').onclick=()=>{$('dialog').close();openChat()}
   function draw(){
+    goSelect.parentElement.hidden=!!vendor.value&&vendor.value!=='go'
+    const dynamic=vendor.value==='plus'
+    $('#guideTip').hidden=fill.parentElement.hidden=dynamic
     const percent=Number(fill.value)
     fill.style.setProperty('--p',percent+'%')
     $('#usageLabel').textContent=percent+'%'
-    $('#guideList').innerHTML=order.filter(id=>!vendor.value||id===vendor.value).map(id=>{
+    $('#guideList').innerHTML=order.filter(id=>!vendor.value||id===vendor.value||(dynamic&&isChatGPT({source:id}))).map(id=>{
       const group=plans.filter(x=>x.source===id)
       const rows=group.map(item=>{
         const q=allowance(item,item.kind==='go'?{...state,compareApi:goSelect.value}:state)

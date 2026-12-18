@@ -13,6 +13,16 @@
 - 季度和年度直接累计月费，无年付折扣。分界点只比较金额，不保证模型等价、同一任务耗用相同或套餐足够。
 - 官方链接和每个来源的核验日期见网页「价格数据」及 [prices.json](site/prices.json)。只收录部分付费方案。
 
+## ChatGPT 各档对比
+
+[打开 ChatGPT 对比表](https://mengmengjiang1999.github.io/ai-cost-compass/?view=chatgpt) 并排查看 Free、Go、Plus、Pro 100 / 200 / 500 和 Business Standard / Premium。基础价格取美国月付标价，人民币金额使用计算器汇率。团队可另算混合席位及年付。Enterprise 和 Edu 需询价。
+
+- [Codex 价格与用量](https://learn.chatgpt.com/docs/pricing) 提供 Plus 和 Business Standard 的每 5 小时本地消息估计，可切换模型。使用窗口和周限额按[共享规则](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-shared-usage-limits)解释。[Pro 各档](https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers)未公开固定周消息数。每任务分摊额以用户填写的实际完成数计算。
+- 另有符合条件的 OpenAI API 消费时，可模拟[完整周期赠额](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions)。默认不抵扣。只有符合资格、订阅至少 7 天并已绑定激活的账户才可领取，首期按剩余时间折算。额度用不完不会结转，不增加登录态 Codex 用量，不抵扣 API Key 下的 Codex。该功能只影响此对比表。
+- 在两步 PDF 识别中指定唯一模型组合后，如有 OpenAI 模型，可将其按量费用带入表中。单批按一个月内完成估算，跨月按单月用量计算。第三方模型和独立工具费不带入。
+- 团队月费按[官方席位规则](https://help.openai.com/en/articles/8792536-managing-billing-and-seats-in-chatgpt-business)估算，每个工作区共享一个 API 赠额上限。年付一次计算全年赠额与全年消费，不按月份分别抵扣。假设团队全年保持相同席位与每月用量。
+- 每日单独核验月费、Business 年付折算价、API 赠额及 Codex 估计范围。后两类数据保存在价格表的 `extras` 中，不参与按量模型与 OCR 配对。
+
 ## 订阅套餐与 API 的费用对比
 
 [打开订阅套餐表](https://mengmengjiang1999.github.io/ai-cost-compass/?view=plans) 可以筛选厂商、切换 OpenCode 模型，拖动滑块对照不同使用率的有效单价。按月连续订阅时，使用率只影响单位成本，实际基础月费固定。例如用量减半，每单位分摊的月费翻倍。零用量时单价无定义。不同厂商的积分口径不同，不做跨平台积分单价排名。
@@ -50,7 +60,7 @@
 
 [工作流](.github/workflows/pages.yml) 计划北京时间每天 08:23 在 main 上运行，实际触发时间可能延后。Actions 页面可手动运行。推送 main 会测试并部署当前快照。每日及手动运行额外执行 `node scripts/check.mjs`，检查现有型号并保留核验记录。工作流只发布 site 目录。
 
-每个来源独立更新。HTTP 错误、字段不匹配、价格变为零或超出上次 0.5 至 2 倍范围时保留该来源旧值并显示待核验。超过三天未刷新也会提示。价格记录保存在 Git 历史中。新增和下架型号、地区政策、时段规则、优惠及权益文字需要人工复核。
+每个来源独立更新。HTTP 错误、字段不匹配、非免费档价格变为零或超出上次 0.5 至 2 倍范围时保留该来源旧值并显示待核验。超过三天未刷新也会提示。价格记录保存在 Git 历史中。新增和下架型号、地区政策、时段规则、优惠及权益文字需要人工复核。
 
 价格数组的单位与顺序如下。
 

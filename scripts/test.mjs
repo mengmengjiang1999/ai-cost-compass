@@ -12,7 +12,8 @@ test('完整目录、可用价格和来源',()=>{
    assert.ok(sources[x.source].url.startsWith('https://'))
    assert.ok([1,2,3,4].includes(x.prices.length))
    validate([x],[x.prices.concat(x.offpeak||[])])
-   assert.ok(price(x,x.kind==='ocr'?{...preset('ocr'),flow:0,prior:1000}:{}).cost>0)
+   const cost=price(x,x.kind==='ocr'?{...preset('ocr'),flow:0,prior:1000}:{}).cost
+   assert.ok(x.id==='free0'?cost===0:cost>0)
  }
 })
 test('峰谷分摊、缓存和汇率',()=>{
@@ -45,9 +46,9 @@ test('解析器不跨到相邻模型、不接受空白页面或异常价格',()=
 })
 test('解析订阅月费、请求上限和 Markdown 报价',()=>{
  assert.deepEqual(parse('tx','Lite 套餐 Pro 套餐 原价 40元/月 200元/月 用量限制 每 5 小时：最多约 1,200 次请求 每周：最多约 9,000 次请求 每订阅月：最多约 18,000 次请求 每5小时：最多约6,000次请求每周：最多约45,000次请求每订阅月：最多约90,000次请求'),[plan.prices,[200,6000,45000,90000]])
- assert.equal(items.filter(x=>x.source==='plus').length,1)
+ assert.equal(items.filter(x=>x.source==='plus').length,3)
  assert.deepEqual(parse('opro','Pro 100 $100 Pro 200 $200 Pro 500 $500'),[[100],[200],[500]])
- assert.deepEqual(parse('plus','<PricingCard name="Plus" price="$20" interval="/month"><PricingCard name="Pro" price="$100" interval="/month">'),[[20]])
+ assert.deepEqual(parse('plus','<PricingCard name="Free" price="$0" interval="/month"><PricingCard name="Go" price="$8" interval="/month"><PricingCard name="Plus" price="$20" interval="/month"><PricingCard name="Pro" price="$100" interval="/month">'),[[0],[8],[20]])
  assert.deepEqual(parse('gpt','Standard | Short context input | Short context output | Short context cached input | gpt-6.3-astra | $8 | $40 | $0.4 |',[{name:'GPT-6.3 Astra'}]),[[8,40,.4]])
  assert.deepEqual(parse('gem','## Gemini 4 Carbon example Standard <table>Input price Not available $4.00 Output price (including thinking tokens) Not available $20.00 Context caching price Not available $0.20</table>'),[[4,20,.2]])
 })
@@ -56,7 +57,7 @@ const vision=items.find(x=>x.source==='vision')
 const bill=params=>price(vision,{...pdf,...params})
 test('识别任务和文本方案互斥，单批不乘天数，分享参数还原',()=>{
  assert.equal(estimate(pdf,items).length,4)
- assert.equal(estimate(defaults,items).length,63)
+ assert.equal(estimate(defaults,items).length,67)
  assert.deepEqual(readParams(new URLSearchParams(pdf)),pdf)
  assert.equal(readParams('?scene=ocr&months=1').months,1)
  assert.equal(readParams('?scene=agent&months=0').months,1)
@@ -188,7 +189,7 @@ test('小米月包自动检查同时验证四档价格、额度与倍率',()=>{
 import {effective,allowance,flashSale} from '../site/subscriptions.mjs'
 test('订阅统一分类，动态限额不冒充已覆盖的 API 用量',()=>{
  const all=estimate(defaults,items)
- assert.equal(all.filter(x=>x.kind==='sub').length,47)
+ assert.equal(all.filter(x=>x.kind==='sub').length,51)
  assert.equal(all.filter(x=>x.kind==='api').length,16)
  assert.equal(compare({comparePlan:'opro1'}).plan.uncertain,true)
  assert.equal(compare({comparePlan:'kim3'}).capacity,null)
@@ -238,4 +239,49 @@ test('自动核验区分月付与优惠，额度异常不得静默更新',()=>{
  assert.throws(()=>parse('cop','Copilot Pro $10 USD 1,000 500 1,600'))
  const body='Lite套餐 Essential套餐 Standard套餐 Pro套餐 定价 39元/月 新用户限时价19.5元/月 79元/月 139元/月 312元/月 每月限额20,000 Credits 45,000 Credits 80,000 Credits 200,000 Credits'
  assert.deepEqual(parse('atp',body),[[39,20000],[79,45000],[139,80000],[312,200000]])
+})
+
+import {isChatGPT,combinedBill,businessBill,ocrSpend,grants} from '../site/chatgpt.mjs'
+const db=JSON.parse(readFileSync(new URL('../site/prices.json',import.meta.url)))
+test('ChatGPT 六个个人档和两种团队席位保留动态限额，免费档不作为保证够用的最低价',()=>{
+ const plans=estimate(defaults,items).filter(isChatGPT)
+ assert.equal(plans.length,8)
+ assert.equal(plans.filter(x=>x.source!=='obiz').length,6)
+ assert.ok(plans.every(x=>x.uncertain))
+ const free=compare({comparePlan:'free0'})
+ assert.equal(free.plan.cost,0)
+ assert.equal(free.capacity,null)
+ assert.equal(free.plan.q.terms,'限量开放')
+ assert.throws(()=>validate([items.find(x=>x.id==='free0')],[[1]]))
+ assert.throws(()=>validate([items.find(x=>x.id==='plus14')],[[0]]))
+ assert.equal(grants(db).plus14,undefined)
+})
+test('API 赠额启用前不扣，未用满不返现，超额只补差价',()=>{
+ assert.deepEqual(combinedBill(100,60,100,false),{used:0,extra:60,total:160})
+ assert.deepEqual(combinedBill(100,60,100,true),{used:60,extra:0,total:100})
+ assert.deepEqual(combinedBill(100,160,100,true),{used:100,extra:60,total:160})
+})
+test('Business 按工作区限制月度与年度 API 赠额',()=>{
+ const example={items:[{id:'biz0',prices:[25,20]},{id:'biz1',prices:[125,100]}],
+   extras:[['biz0',20],['biz1',100],['limit',500]].map(([plan,n])=>({source:'ogrant',plan,prices:[n]}))}
+ const b=businessBill(example,5,3,false,450,true)
+ assert.deepEqual(b,{fee:500,pool:400,extra:50,total:550,used:400})
+ assert.equal(businessBill(example,10,4,false,900,true).pool,500)
+ assert.deepEqual(businessBill(example,10,4,true,900,true),{fee:7200,pool:6000,used:6000,extra:4800,total:12000})
+})
+test('只带入 OCR 里选定的 OpenAI 模型消费，排除第三方费用',()=>{
+ const s={...defaults,...preset('ocr'),scanModel:'mi1',readModel:'gpt3',searches:1000,localCalls:3,replyTokens:30}
+ const r=estimate({...s,currency:'USD'},db.items,db.tools)[0]
+ assert.equal(ocrSpend(db,s),r.read.cost+r.extraCost)
+ assert.equal(ocrSpend(db,{...s,readModel:'mi2'}),null)
+ assert.equal(ocrSpend(db,{...s,scanModel:'all'}),null)
+ assert.equal(ocrSpend(db,{...s,flow:0}),null)
+ assert.ok(Math.abs(ocrSpend(db,{...s,months:3,days:1})-ocrSpend(db,s))<1e-7)
+})
+test('Codex 本地估计解析两列范围，拒绝字段缺失或上下颠倒',()=>{
+ const models=[{name:'GPT-6 Luna'}]
+ const t='Model Plus Standard Business GPT-6 Luna 350-3,000 320-2,800 Local messages and cloud chats'
+ assert.deepEqual(parse('orange',t,models),[[350,3000,320,2800]])
+ assert.throws(()=>parse('orange',t.replace('320-2,800',''),models))
+ assert.throws(()=>parse('orange',t.replace('350','3200'),models))
 })

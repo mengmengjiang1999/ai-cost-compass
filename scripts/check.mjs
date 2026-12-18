@@ -117,7 +117,26 @@ export function parse(id,html,items) {
       const values=match(compact,/Lite套餐Pro套餐原价([\d.]+)元\/月([\d.]+)元\/月用量限制每5小时：最多约([\d,]+)次请求每周：最多约([\d,]+)次请求每订阅月：最多约([\d,]+)次请求每5小时：最多约([\d,]+)次请求每周：最多约([\d,]+)次请求每订阅月：最多约([\d,]+)次请求/)
       return [[0,2,3,4],[1,5,6,7]].map(cols=>cols.map(i=>values[i]))
     }
-    case 'plus': return [match(html.replace(/\s+/g,' '),/name="Plus" [^>]{0,240}?price="\$([\d.]+)" interval="\/month"/)]
+    case 'plus': return ['Free','Go','Plus'].map(name=>
+      match(html.replace(/\s+/g,' '),new RegExp('name="'+name+'" [^>]{0,240}?price="\\$([\\d.]+)" interval="/month"')))
+    case 'obiz': return ['Standard','Premium'].map(tier=>match(t,new RegExp(
+      tier+' seat Monthly plan: \\$([\\d.]+) per user per month Annual plan: \\$([\\d.]+) per user per month, billed annually')))
+    case 'orange': {
+      const table=t.split('Model Plus Standard Business ')[1]?.split('Local messages and cloud chats')[0]
+      if(!table)throw Error('Codex 消息估计表结构已变化')
+      return items.map(x=>{
+        const line=table.split(x.name+' ')[1]||''
+        const numbers=match(line,/^([\d,]+)[–-]([\d,]+) ([\d,]+)[–-]([\d,]+)/)
+        if(numbers[0]>numbers[1]||numbers[2]>numbers[3])throw Error('消息范围次序异常')
+        return numbers
+      })
+    }
+    case 'ogrant': {
+      match(t,/at least 7 days before claiming/)
+      match(t,/does not cover Codex usage through API keys/i)
+      const labels=['Pro ($100 tier)','Pro ($200 tier)','Pro ($500 tier)','Business Standard seats','Business Premium seats','Business workspace cap']
+      return labels.map(label=>match(t.split(label+' $')[1]||'',/^([\d,.]+) (?:per|total per) /))
+    }
     case 'gpt': {
       const standard=t.split('gpt-6.3-astra | $')[0]
       if(!/Standard/i.test(standard)||!/Short context input.*?Short context output.*?Short context cached input/i.test(standard)) throw Error('标准价表头变化')
@@ -141,7 +160,7 @@ export function validate(items,rows) {
   for(const [i,x] of items.entries()){
     const before=x.prices.concat(x.offpeak||[])
     const next=rows[i]
-    if(next.length!==before.length||next.some((v,j)=>before[j]===null?v!==null:
+    if(next.length!==before.length||next.some((v,j)=>before[j]===null?v!==null:x.id==='free0'?v!==0:
       !Number.isFinite(v)||v<=0||v>before[j]*2||v<before[j]/2|| (before.length===4&&j>0&&!Number.isInteger(v)))) throw Error('价格或额度异常，请人工核验')
   }
 }
@@ -197,13 +216,13 @@ async function planPage(id,url){
 async function documentFor(id,src){
   if(id==='tx')return readTencent(src.url)
   const parts=[]
-  if(id!=='big'&&id!=='zplan')parts.push(get(src.url+(['gpt','gem','plus','zai','ztools'].includes(id)?'.md':'')))
+  if(id!=='big'&&id!=='zplan')parts.push(get(src.url+(['gpt','gem','plus','orange','zai','ztools'].includes(id)?'.md':'')))
   if(src.rules)parts.push(get(src.rules))
   if(['big','zplan','go'].includes(id))parts.push(planPage(id,src.url))
   return (await Promise.all(parts)).join('\n')
 }
 async function check(id,src) {
-  const items=[...catalog.items,...catalog.tools].filter(x=>x.source===id)
+  const items=[...catalog.items,...catalog.tools,...catalog.extras].filter(x=>x.source===id)
   try{
     const body=await documentFor(id,src)
     const rows=parse(id,body,items)

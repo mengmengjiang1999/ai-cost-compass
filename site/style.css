@@ -352,3 +352,48 @@ dialog .heading{z-index:1}
  .costCells{font-size:12px}
 }
 #economics p{margin-top:9px;font-size:12px}
+
+/* ChatGPT monthly plans and optional API spending */
+dialog:has(#chatGuide){width:min(1000px,95vw);max-height:91vh}
+#chatGuide{font-size:13px}
+#chatGuide h3{font-size:15px;margin:16px 0 8px;color:var(--ink)}
+#chatGuide button,#cgMore,#cgGuide{font-weight:550;color:var(--blue)}
+.chatControls{display:flex;align-items:end;gap:10px 18px;flex-wrap:wrap;padding:8px 0}
+.chatControls label{align-items:start;gap:4px;flex-direction:column}
+.chatControls .grantChoice{align-items:center;flex-direction:row;min-height:35px}
+.chatControls input[type=number]{border:1px solid #dfe5ef;padding:0 10px;height:35px;border-radius:8px;width:100%;max-width:175px}
+.chatControls input:invalid{border-color:#bf6514}
+.chatControls input[type=checkbox]{accent-color:var(--blue)}
+#chatGuide .chatNote{margin:3px 0;color:var(--muted)}
+.cgRow{display:grid;grid-template-columns:minmax(0,3.6fr) repeat(4,minmax(0,1fr));align-items:center;gap:10px;padding:12px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}
+.cgHead{background:#f1f5fe;border:0;border-radius:8px;color:#51627a;font-size:12px;padding-block:8px}
+.cgRow>:first-child{text-align:left}
+.cgRow small,#cgModel small,.cgTeam small{display:block;font-size:12px;color:var(--muted)}
+.cgName strong{font-size:14px;color:var(--ink);margin-right:10px}
+.cgName span{color:#167565;font-size:12px}
+.cgTotal b{display:block;color:var(--ink);font-size:15px}
+.cgTotal button{font-size:12px}
+#cgModel{background:#eef8f7;padding:12px 14px;margin-top:14px;border-radius:9px}
+#cgModel label{gap:8px;flex-wrap:wrap;justify-content:start}
+#cgRange{font-weight:600;color:#096c62;margin:7px 0}
+.cgTeam{margin:14px 0;padding:12px;background:#f4f7fd;border-radius:8px}
+.cgTeam summary{color:var(--blue);font-weight:600}
+.cgRefs{line-height:1.95;border-top:1px solid var(--line);padding-top:10px;font-size:12px}
+@media(min-width:781px) and (max-width:950px){
+ nav{font-size:12px;gap:8px}
+ .top{gap:10px}
+ #stamp{font-size:10px}
+}
+@media(max-width:760px){
+ .cgHead{display:none}
+ .cgRow{grid-template-columns:repeat(4,minmax(0,1fr));text-align:left;padding:12px 0;align-items:start;gap:6px;font-size:12px}
+ .cgName{grid-column:1/-1}
+ .cgRow [data-caption]:before{content:attr(data-caption);display:block;color:var(--muted);font-size:11px}
+ .cgTotal b{font-size:13px}
+ .cgTotal button,.cgRow small{font-size:11px}
+ .chatControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .chatControls label,.chatControls select{font-size:12px;min-width:0}
+ .chatControls select{width:100%}
+}
+@media(max-width:380px){nav{font-size:11px}.cgRow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#cgInsight{margin-top:10px;padding:10px 14px;border-radius:8px;background:#eff4ff;color:#254799;font-weight:550}

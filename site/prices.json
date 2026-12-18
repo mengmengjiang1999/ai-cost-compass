@@ -44,7 +44,7 @@
       "status": "ok"
     },
     "plus": {
-      "title": "ChatGPT 与 Codex",
+      "title": "ChatGPT Free、Go、Plus",
       "url": "https://learn.chatgpt.com/docs/pricing",
       "verified": "2026-12-18",
       "status": "ok"
@@ -179,6 +179,24 @@
       "url": "https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh",
       "verified": "2026-12-18",
       "status": "ok"
+    },
+    "obiz": {
+      "title": "ChatGPT Business",
+      "url": "https://help.openai.com/en/articles/8792536-managing-billing-and-seats-in-chatgpt-business",
+      "verified": "2026-12-18",
+      "status": "manual"
+    },
+    "ogrant": {
+      "title": "OpenAI API 赠额",
+      "url": "https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions",
+      "verified": "2026-12-18",
+      "status": "manual"
+    },
+    "orange": {
+      "title": "Codex 本地消息估计",
+      "url": "https://learn.chatgpt.com/docs/pricing",
+      "verified": "2026-12-18",
+      "status": "manual"
     }
   },
   "items": [
@@ -389,15 +407,43 @@
       "note": "千问、GLM、Kimi 等指定版本 · 限量供应，按续费价测算"
     },
     {
+      "id": "free0",
+      "source": "plus",
+      "name": "ChatGPT Free",
+      "icon": "openai",
+      "currency": "USD",
+      "kind": "dynamic",
+      "prices": [
+        0
+      ],
+      "window": "限量开放",
+      "note": "基础对话、有限文件与图像用量。桌面 Codex 逐步开放 GPT-6 Luna 标准速度，不含云端任务。"
+    },
+    {
+      "id": "chatgo0",
+      "source": "plus",
+      "name": "ChatGPT Go",
+      "icon": "openai",
+      "currency": "USD",
+      "kind": "dynamic",
+      "prices": [
+        8
+      ],
+      "window": "限量开放",
+      "note": "比 Free 有更多文件、图片和工具用量。桌面 Codex 同样限 Luna 标准速度，不含云端任务，可能展示广告。"
+    },
+    {
       "id": "plus14",
       "source": "plus",
       "name": "ChatGPT Plus",
       "icon": "openai",
       "currency": "USD",
+      "kind": "dynamic",
       "prices": [
         20
       ],
-      "note": "含 Codex，与 ChatGPT 共用 5 小时及每周额度，模型与任务影响消耗。"
+      "window": "5 小时 + 每周",
+      "note": "支持进阶推理、深度研究和 Codex CLI、IDE、云端任务。两个窗口都要有余量。"
     },
     {
       "id": "plus15",
@@ -405,10 +451,66 @@
       "name": "ChatGPT Pro 100",
       "icon": "openai",
       "currency": "USD",
+      "kind": "dynamic",
       "prices": [
         100
       ],
-      "note": "ChatGPT 与 Codex 共享周额度。Pro 三档依次增加，未公布固定 Token 数。"
+      "window": "仅每周 · Pro 入门",
+      "note": "周额度高于 Plus，支持 Pro 模型。不含 Ultrafast 极速模式。"
+    },
+    {
+      "id": "opro0",
+      "source": "opro",
+      "name": "ChatGPT Pro 200",
+      "icon": "openai",
+      "currency": "USD",
+      "kind": "dynamic",
+      "prices": [
+        200
+      ],
+      "window": "仅每周 · 高于 Pro 100",
+      "note": "比 Pro 100 有更多周用量。Ultrafast 极速模式限 GPT-6.2 Sol。"
+    },
+    {
+      "id": "opro1",
+      "source": "opro",
+      "name": "ChatGPT Pro 500",
+      "icon": "openai",
+      "currency": "USD",
+      "kind": "dynamic",
+      "prices": [
+        500
+      ],
+      "window": "仅每周 · Pro 最高",
+      "note": "周额度最高。Ultrafast 支持 GPT-6.2 Sol，另有最多 3 款可用模型。"
+    },
+    {
+      "id": "biz0",
+      "source": "obiz",
+      "name": "ChatGPT Business Standard",
+      "icon": "openai",
+      "currency": "USD",
+      "kind": "dynamic",
+      "prices": [
+        25,
+        20
+      ],
+      "window": "每席 5 小时 + 每周",
+      "note": "按单席月付展示。提供团队工作区与集中管理，两道限额与个人 Plus 类似。"
+    },
+    {
+      "id": "biz1",
+      "source": "obiz",
+      "name": "ChatGPT Business Premium",
+      "icon": "openai",
+      "currency": "USD",
+      "kind": "dynamic",
+      "prices": [
+        125,
+        100
+      ],
+      "window": "每席仅每周",
+      "note": "按单席月付展示。周额度高于 Standard，可在同一工作区混合配置席位。"
     },
     {
       "id": "pro16",
@@ -616,30 +718,6 @@
         82000000000
       ],
       "note": "小米国内个人月包 · 仅限合规编程工具，非自动化脚本。"
-    },
-    {
-      "id": "opro0",
-      "source": "opro",
-      "name": "ChatGPT Pro 200",
-      "icon": "openai",
-      "currency": "USD",
-      "kind": "dynamic",
-      "prices": [
-        200
-      ],
-      "note": "ChatGPT 与 Codex 共享周额度。Pro 三档依次增加，未公布固定 Token 数。"
-    },
-    {
-      "id": "opro1",
-      "source": "opro",
-      "name": "ChatGPT Pro 500",
-      "icon": "openai",
-      "currency": "USD",
-      "kind": "dynamic",
-      "prices": [
-        500
-      ],
-      "note": "ChatGPT 与 Codex 共享周额度。Pro 三档依次增加，未公布固定 Token 数。"
     },
     {
       "id": "big0",
@@ -1252,6 +1330,136 @@
         10
       ],
       "currency": "USD"
+    }
+  ],
+  "extras": [
+    {
+      "name": "GPT-6.3 Astra",
+      "source": "orange",
+      "prices": [
+        18,
+        150,
+        18,
+        150
+      ]
+    },
+    {
+      "name": "GPT-6.2 Astra",
+      "source": "orange",
+      "prices": [
+        6,
+        50,
+        6,
+        50
+      ]
+    },
+    {
+      "name": "GPT-6.2 Sol",
+      "source": "orange",
+      "prices": [
+        17,
+        180,
+        17,
+        180
+      ]
+    },
+    {
+      "name": "GPT-6 Astra",
+      "source": "orange",
+      "prices": [
+        5,
+        45,
+        5,
+        45
+      ]
+    },
+    {
+      "name": "GPT-6.1 Sol",
+      "source": "orange",
+      "prices": [
+        15,
+        160,
+        15,
+        160
+      ]
+    },
+    {
+      "name": "GPT-6.1 Terra",
+      "source": "orange",
+      "prices": [
+        35,
+        285,
+        35,
+        285
+      ]
+    },
+    {
+      "name": "GPT-6 Sol",
+      "source": "orange",
+      "prices": [
+        15,
+        150,
+        15,
+        150
+      ]
+    },
+    {
+      "name": "GPT-6 Luna",
+      "source": "orange",
+      "prices": [
+        350,
+        3000,
+        350,
+        3000
+      ]
+    },
+    {
+      "name": "ChatGPT Pro 100 API 赠额",
+      "plan": "plus15",
+      "source": "ogrant",
+      "prices": [
+        100
+      ]
+    },
+    {
+      "name": "ChatGPT Pro 200 API 赠额",
+      "plan": "opro0",
+      "source": "ogrant",
+      "prices": [
+        200
+      ]
+    },
+    {
+      "name": "ChatGPT Pro 500 API 赠额",
+      "plan": "opro1",
+      "source": "ogrant",
+      "prices": [
+        500
+      ]
+    },
+    {
+      "name": "ChatGPT Business Standard API 赠额",
+      "plan": "biz0",
+      "source": "ogrant",
+      "prices": [
+        20
+      ]
+    },
+    {
+      "name": "ChatGPT Business Premium API 赠额",
+      "plan": "biz1",
+      "source": "ogrant",
+      "prices": [
+        100
+      ]
+    },
+    {
+      "name": "Business 工作区月上限",
+      "plan": "limit",
+      "source": "ogrant",
+      "prices": [
+        500
+      ]
     }
   ]
 }

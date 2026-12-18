@@ -1,3 +1,4 @@
+import {chatGuide,isChatGPT,grants} from './chatgpt.mjs'
 import {effective,meters,flashSale} from './subscriptions.mjs'
 import {planGuide} from './catalog.mjs'
 import {defaults,limits,scenes,preset,readParams,usage,estimate,toolUsage,modelChoices,compareCosts} from './calc.mjs'
@@ -192,6 +193,7 @@ function renderComparison(list){
    cross+='，套餐约可覆盖 '+limit+unit
    if(parity!==null&&parity>capacity+1e-8)cross+='。达到持平点前已超额'
  }
+ if(plan.id==='free0')cross='免费档没有订阅费，实际能否完成取决于账号限额'
  let detail=''
  if(noQuota){
    detail=mixedCost===null?'仅列套餐基础费，未含超额后的追加费用。':
@@ -204,6 +206,7 @@ function renderComparison(list){
  $('#verdict').innerHTML=`<div class="outcome ${noQuota||uncertain?'exceeded':''}"><b>${summary}</b>
  <span>${scope}</span></div>${detail?'<p>'+detail+'</p>':''}<p>${cross}。</p>
  <p>${plan.note}</p>
+ ${isChatGPT(plan)?'<p>本页仅比基础费与独立 API。'+(grants(db)[plan.id]?'符合条件可另领每月最多 $'+grants(db)[plan.id]+' 的 API 赠额。':'')+'<button id="cgMore">比较 ChatGPT 各档与赠额 →</button></p>':''}
  ${api.source==='zai'?'<p>右侧为 Z.ai 国际 API 美元价，按当前汇率折算。</p>':''}
  ${type==='points'&&s.mcp?'<p class="warn">套餐已扣 MCP 积分，API 端未自动加等效服务费。</p>':''}
  ${q.modelName?'<p>'+q.terms+'。切换右侧 API 可联动已收录的对应型号。</p>':''}
@@ -416,9 +419,12 @@ function show(title,content){
  $('dialog').showModal()
  $('dialog').scrollTop=0
 }
+function extraPrices(id){
+ return db.extras.filter(x=>x.source===id).map(({name,prices:p})=>'<p>'+name+' · '+(id==='ogrant'?'$'+p[0]+' / 月':'Plus '+p[0]+'–'+p[1]+'，Business Standard '+p[2]+'–'+p[3]+' 条 / 5 小时（估计）')+'</p>').join('')
+}
 $('#prices').onclick=$('#sources').onclick=$('#stamp').onclick=()=>show('价格数据',
  '<p>北京时间每天 08:23 计划检查已有型号和套餐。若来源不可访问、结构改变或价格异常，沿用上次核验值。新型号需人工收录。</p>'+
- Object.keys(db.sources).map(id=>'<article>'+source(id)+db.tools.filter(x=>x.source===id).map(x=>'<p>'+x.name+' '+sym(x.currency)+x.prices[0]+' / 千次</p>').join('')+[...estimate(defaults,db.items),...estimate({...defaults,...preset('ocr'),flow:0},db.items)].filter(x=>x.source===id).map(x=>'<p><strong>'+x.name+'</strong><br>'+rates(x)+'</p>').join('')+'</article>').join(''))
+ Object.keys(db.sources).map(id=>'<article>'+source(id)+extraPrices(id)+db.tools.filter(x=>x.source===id).map(x=>'<p>'+x.name+' '+sym(x.currency)+x.prices[0]+' / 千次</p>').join('')+[...estimate(defaults,db.items),...estimate({...defaults,...preset('ocr'),flow:0},db.items)].filter(x=>x.source===id).map(x=>'<p><strong>'+x.name+'</strong><br>'+rates(x)+'</p>').join('')+'</article>').join(''))
 $('#help').onclick=()=>show('计算说明',s.scene==='dsh'?`
 <h3>按 DSH 会话统计</h3><p>累加每条 assistant/message 的 usage。未缓存输入填 inputTokens 加 cacheWriteTokens，缓存读取填 cacheReadTokens，输出填 outputTokens。totalTokens 已含这些项，请勿重复加入。其他平台若输入数包含缓存，请先扣减缓存。</p>
 <p>按总量比较 API 和订阅。会话模式按一个月内完成估算，周期模式按每月重复同样的会话用量估算。仅限符合平台要求的编程任务，不代表 Token Plan、转发服务或其他订阅实扣。按单月模拟时，各月重复相同用量。DeepSeek 用高峰比例加权。未单独加收缓存写入溢价。工具已回传的内容通常在输入账单里，无需重复计入。</p>`:s.scene==='ocr'&&s.flow?`
@@ -437,20 +443,26 @@ $('#help').onclick=()=>show('计算说明',s.scene==='dsh'?`
 <p>总费用 = 普通输入量 × 输入价 + 缓存命中量 × 读取价 + 输出量 × 输出价。用量以百万 Token 为单位。当前输入命中率为 ${s.cache}%。未列读取价的模型按全额输入计费。</p>
 <p>${timeText}按同一比例分摊输入和输出。按标准文本推理价加上已填的工具费用，不含缓存写入附加费、存储、图片、税费及优惠。不同模型分词、能力和完成任务所需调用数不同。</p>
 <h3>套餐与时间</h3>
-<p>编程场景支持从对比区选择套餐与 API。小米按 Credits 核算，选择 MiMo Pro 时按 Pro 扣减，其他模型默认用 Flash 估计套餐用量。腾讯云与百炼按调用次数核算。按每天均匀使用估算最忙 5 小时，按最多连续使用 7 天估算周用量，并检查月额度。智谱默认用 Flash，选择 GLM-5.4 时联动切换。OpenCode 跟随已收录的对应模型，否则按 DeepSeek Flash 估算。动态限额需自行确认。自动化场景仅对比 API。只收录部分付费方案，购买地区、库存与实际扣费以官方为准。</p>
+<p>编程场景支持从对比区选择套餐与 API。小米按 Credits 核算，选择 MiMo Pro 时按 Pro 扣减，其他模型默认用 Flash 估计套餐用量。腾讯云与百炼按调用次数核算。按每天均匀使用估算最忙 5 小时，按最多连续使用 7 天估算周用量，并检查月额度。智谱默认用 Flash，选择 GLM-5.4 时联动切换。OpenCode 跟随已收录的对应模型，否则按 DeepSeek Flash 估算。动态限额需自行确认。自动化场景仅对比 API。只收录部分方案，购买地区、库存与实际扣费以官方为准。</p>
 <p>季度和年度按相同月用量与月费分别乘 3 和 12，不含年付折扣。默认汇率 7 为可编辑的估算参数。最低费用仅指当前收录方案中的基础价格，不代表能力等价或保证够用。</p>`)
 $('#close').onclick=()=>$('dialog').close()
 sync()
 
-$('#plans').onclick=$('#openGuide').onclick=()=>planGuide({db,state:s,show,source,logo,choose:(item,model)=>{
+function choose(item,model){
  if(s.scene!=='code')Object.assign(s,preset('code'),{months:s.months||1})
  s.comparePlan=item.id
+ if(isChatGPT(item)&&!s.compareApi.startsWith('gpt'))s.compareApi='gpt3'
  if(item.kind==='go')s.compareApi=model
  if(item.kind==='points'&&s.compareApi!=='glm3')s.compareApi='glm1'
  if(item.kind==='credit'&&s.compareApi!=='mi2')s.compareApi='mi1'
  tab='all'
  sync()
  $('#comparison').scrollIntoView({block:'start'})
-}})
+}
+function openChat(){chatGuide({db,state:s,show,source,choose,stale})}
+$('#chatgpt').onclick=openChat
+$('#verdict').onclick=e=>{if(e.target.id==='cgMore')openChat()}
+$('#plans').onclick=$('#openGuide').onclick=()=>planGuide({db,state:s,show,source,logo,choose,openChat})
 for(const button of document.querySelectorAll('nav button'))button.disabled=false
 if(new URLSearchParams(location.search).get('view')==='plans')$('#plans').click()
+if(new URLSearchParams(location.search).get('view')==='chatgpt')openChat()

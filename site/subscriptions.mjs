@@ -40,7 +40,7 @@ export function allowance(item,s){
       {caps:afp?[a/10,a*.35,a]:[null,null,a]})
   }
   const base={kim:'Go 的 Agent',pro:'Pro 的周',grok:'Plus 的周'}[item.source]
-  return unit(null,null,null,base?item.relative+' × '+base+'额度':item.id==='plus14'?'5 小时 + 每周共享额度':'每周共享额度')
+  return unit(null,null,null,base?item.relative+' × '+base+'额度':item.window||'每周共享额度')
 }
 
 export function effective(fee,quota,percent){
