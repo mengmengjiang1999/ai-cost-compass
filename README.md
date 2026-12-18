@@ -10,8 +10,17 @@
 
 - 标准文本 API 按未缓存输入、缓存读取、输出三项相加。DeepSeek 会加权分时单价。已填写的工具费另计，未计入额外缓存写入费、存储、税费和试用优惠。没有缓存价的项目按原价估算。
 - Coding Plan 限编程场景。每天均匀分布调用，最忙一周假设最多连续使用 7 天。超额套餐在排行榜中只展示基础费用。个人订阅限额动态变化，不能等价换算成 API Token。
-- 季度和年度直接累计月费，无年付折扣。分界点只比较金额，不保证模型等价、同一任务耗用相同或套餐足够。
+- 默认按月累计。选择季度、半年或全年后，可勾选「优先优惠预付」。分界点只比较金额，不保证模型等价、同一任务耗用相同或套餐足够。
 - 官方链接和每个来源的核验日期见网页「价格数据」及 [prices.json](site/prices.json)。只收录部分付费方案。
+
+## 同系列升级与跨厂商对比
+
+从[全部套餐](https://mengmengjiang1999.github.io/ai-cost-compass/?view=plans)选择厂商，或点主页「比较同系列档位」。默认比较相邻档位的周期差价和额度倍率。勾选多档后点「只看已选」，改用首个勾选项作为基准。可以跨厂商保留选择并复制对比链接。
+
+- [智谱三档年付](https://mengmengjiang1999.github.io/ai-cost-compass/?view=plans&vendor=big&months=12&prepay=1) 与 [OpenCode、小米、智谱组合](https://mengmengjiang1999.github.io/ai-cost-compass/?view=plans&plans=go0,miplan0,big0) 可作为起点。总价含已填的独立工具费。差价、单位成本与每问费用只算基础订阅费。金额不足一分时显示小于 0.01。
+- 每月用量相同时，按 5 小时、周和月的限制分别判断。只有可核算且未超额的行才参与组内最低价比较。DSH 总量无法确定的分时限制、缺少实测值的 Credits 以及动态限额不作为够用承诺。OCR 和后端自动化仅列订阅标价。
+- 开启优惠预付后，取能整除使用期的最低等周期价格，假设各期续订价格不变。未核实的长期价格按月累计。年付的小米个人额度按 12 个月均摊，OpenCode 仍每月重置。价格表中的 `terms` 记录各周期一次支付的原币总额，Business 年价由每席年付月均价乘 12 得到。每日检查预付价格和月付价格分别校验，预付异常时沿用上次记录并提示复查。
+- [智谱](https://bigmodel.cn/glm-coding)、[Z.ai](https://z.ai/subscribe)、[OpenCode](https://opencode.ai/docs/console/go/) 提供多种周期。[小米](https://mimo.mi.com/docs/zh-CN/tokenplan/Token%20Plan/subscription)、[Kimi](https://www.kimi.com/help/membership/membership-pricing)、[Claude](https://claude.com/pricing) 和 [ChatGPT Business](https://help.openai.com/en/articles/8792536-managing-billing-and-seats-in-chatgpt-business) 的部分或全部套餐有年价。[火山方舟 Coding Plan](https://docs.volcengine.com/docs/ark/model-pricing?lang=zh) 另列季价。
 
 ## ChatGPT 各档对比
 

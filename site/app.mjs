@@ -1,5 +1,5 @@
 import {chatGuide,isChatGPT,grants} from './chatgpt.mjs'
-import {effective,meters,flashSale} from './subscriptions.mjs'
+import {availableTerms,effective,meters,flashSale} from './subscriptions.mjs'
 import {planGuide} from './catalog.mjs'
 import {defaults,limits,scenes,preset,readParams,usage,estimate,toolUsage,modelChoices,compareCosts} from './calc.mjs'
 const $=q=>document.querySelector(q)
@@ -166,9 +166,13 @@ function renderComparison(list){
  $('#comparison').hidden=$('#nightPanel').hidden=!comparison
  if(!comparison)return
  const {api,plan,quota,matched,difference,parity,capacity,mixedCost}=comparison
- const {q,type,uncertain}=plan
+ const {q,type,uncertain,bill}=plan
+ $('#billingMode').hidden=s.months<=1
+ $('#prepay').checked=!!s.prepay
+ $('#series').dataset.family=plan.source==='opro'?'plus':plan.source
+ const method=({1:'月付',3:'季付',6:'半年付',12:'年付'})[bill.term]
  const coding=s.scene==='code'
- const cycle={1:'月度',3:'季度',12:'全年'}[s.months]
+ const cycle={1:'月度',3:'季度',6:'半年',12:'全年'}[s.months]
  const plans=db.items.filter(x=>list.some(row=>row.kind==='sub'&&row.id===x.id))
  fillSelect('comparePlan',plans,plan.id)
  fillSelect('compareApi',choices.read,api.id)
@@ -206,6 +210,7 @@ function renderComparison(list){
  $('#verdict').innerHTML=`<div class="outcome ${noQuota||uncertain?'exceeded':''}"><b>${summary}</b>
  <span>${scope}</span></div>${detail?'<p>'+detail+'</p>':''}<p>${cross}。</p>
  <p>${plan.note}</p>
+ ${s.months>1?'<p>'+method+' × '+(s.months/bill.term)+'，每期 '+sym(plan.currency)+fmt(bill.upfront)+(bill.saved>0?'，比按月累计省 '+sym(plan.currency)+fmt(bill.saved):'')+'。'+(type==='credit'&&bill.term===12?'全年额度按月均摊。':'')+'</p>':''}
  ${isChatGPT(plan)?'<p>本页仅比基础费与独立 API。'+(grants(db)[plan.id]?'符合条件可另领每月最多 $'+grants(db)[plan.id]+' 的 API 赠额。':'')+'<button id="cgMore">比较 ChatGPT 各档与赠额 →</button></p>':''}
  ${api.source==='zai'?'<p>右侧为 Z.ai 国际 API 美元价，按当前汇率折算。</p>':''}
  ${type==='points'&&s.mcp?'<p class="warn">套餐已扣 MCP 积分，API 端未自动加等效服务费。</p>':''}
@@ -233,9 +238,9 @@ function renderComparison(list){
  const factor=s.currency==='CNY'?1:s.rate
  const apiCurrency=api.currency==='CNY'?1:s.rate
  const converted=api.parts.map(v=>money(v*apiCurrency/factor))
- $('#comparisonNotes').innerHTML=`<p>套餐基础费 ${money(plan.cost-plan.fee)}，按月续订。API 普通输入 ${converted[0]} + 缓存读取 ${converted[2]} + 输出 ${converted[1]} + 额外输入 ${money(api.extraCost)}。两边另计相同的独立工具费 ${money(api.fee)}。</p>
+ $('#comparisonNotes').innerHTML=`<p>套餐基础费 ${money(plan.cost-plan.fee)}，按${method}价格估算。API 普通输入 ${converted[0]} + 缓存读取 ${converted[2]} + 输出 ${converted[1]} + 额外输入 ${money(api.extraCost)}。两边另计相同的独立工具费 ${money(api.fee)}。</p>
  <p>${planRule(plan)} 估算持平点时固定工具次数和额外回传。按日均匀使用、最忙一周连续使用至多 7 天估算，集中使用可能提前超额。</p>
- <p>按厂商允许的个人使用范围估算，不覆盖后端服务或批处理。未计首月优惠、年付折扣或已有余额。</p>
+ <p>按厂商允许的个人使用范围估算，不覆盖后端服务或批处理。未计首月优惠或已有余额。</p>
  <p>${source(plan.source)}<br>${source(api.source)}</p>`
 }
 
@@ -265,10 +270,11 @@ $('#share').innerHTML=icon('link')
 $('#github').innerHTML=icon('github')
 $('#usageTitle').insertAdjacentHTML('afterbegin',icon('sliders'))
 $('#reset').insertAdjacentHTML('afterbegin',icon('reset'))
-function stale(src){return src.status==='review'||Date.now()-Date.parse(src.verified+'T00:00:00+08:00')>3*864e5}
+function stale(src){return src.termReview||src.status==='review'||Date.now()-Date.parse(src.verified+'T00:00:00+08:00')>3*864e5}
 const pending=Object.values(db.sources).filter(stale).length
 $('#stamp').textContent=db.checked+' 已检查'+(pending?' · '+pending+' 项待核验':'')
 $('#stamp').classList.toggle('warn',!!pending)
+$('#prepay').onchange=e=>{s.prepay=Number(e.target.checked);render()}
 function sync(){
  syncScene()
  for(const el of document.querySelectorAll('[data-field]')) if(el!==document.activeElement) el.value=s[el.dataset.field]
@@ -293,7 +299,7 @@ function ocrStats(u,list,period){
 function render(){
  const u=usage(s), list=estimate(s,db.items,db.tools)
  const ocr=s.scene==='ocr'
- const period={0:'本批',1:'月',3:'季度',12:'年'}[s.months]
+ const period={0:'本批',1:'月',3:'季度',6:'半年',12:'年'}[s.months]
  const pair=!!(ocr&&s.flow), tool=toolUsage(s,db.tools)
  $('#toolSubtotal').textContent=tool.fee?' + '+money(tool.fee):''
  $('#tabs').hidden=ocr
@@ -334,18 +340,18 @@ function render(){
    $('#note').textContent='按会话总 Token 对比公开 API 单价与按 Token 扣减的订阅。超额月包只列基础价。仅对比同等用量，不代表第三方渠道或套餐实扣。含独立工具费 '+money(tool.fee)+'。长上下文、缓存写入与其他附加费未另计。'
    return
  }
- $('#note').textContent=ocr?'按实际送识别的页数估算，点击方案查看分档单价。未含存储、传输和后续模型处理费。1 USD ≈ '+s.rate+' CNY。':'点击方案查看单价与明细。按月续订，超额套餐置底，仅列基础费用。1 USD ≈ '+s.rate+' CNY（可在高级参数修改）。'
+ $('#note').textContent=ocr?'按实际送识别的页数估算，点击方案查看分档单价。未含存储、传输和后续模型处理费。1 USD ≈ '+s.rate+' CNY。':'点击方案查看单价与明细。'+(s.prepay&&s.months>1?'优先优惠预付':'按月累计')+'，超额套餐置底，仅列基础费用。1 USD ≈ '+s.rate+' CNY（可在高级参数修改）。'
 }
 function source(id){
  const src=db.sources[id]
- return `<a href="${src.url}" target="_blank" rel="noopener noreferrer">${src.title} ↗</a> ${src.rules?'<a target="_blank" rel="noopener" href="'+src.rules+'">额度规则 ↗</a>':''} · ${src.verified} ${stale(src)?'上次核验，待复查':src.status==='manual'?'人工核验':'自动核验'}`
+ return `<a href="${src.url}" target="_blank" rel="noopener noreferrer">${src.title} ↗</a> ${src.rules?'<a target="_blank" rel="noopener" href="'+src.rules+'">额度规则 ↗</a>':''} · ${src.verified} ${stale(src)?'上次核验，待复查':src.status==='manual'?'人工核验':'自动核验'}${src.termReview?' · 预付价待复查':''}`
 }
 function rates(x){
  const price=p=>p.map(v=>v===null?'未计折扣':sym(x.currency)+v).join(' / ')
  if(x.kind==='ocr')return x.source==='vision'?
    '每月前 1,000 页免费。第 1,001 至 500 万页每千页 $'+x.prices[0]+'，超出部分每千页 $'+x.prices[1]+'。':
    '每千页 '+sym(x.currency)+x.prices[0]+'，按页折算。'
- if(x.kind==='sub')return sym(x.currency)+x.prices[0]+' / 月 · '+x.q.terms+(x.q.modelName?' · '+x.q.modelName:'')
+ if(x.kind==='sub')return sym(x.currency)+x.prices[0]+' / 月'+Object.entries(availableTerms(x)).map(([n,v])=>' · '+n+' 个月 '+sym(x.currency)+fmt(v)).join('')+' · '+x.q.terms+(x.q.modelName?' · '+x.q.modelName:'')
  if(x.kind==='api')return '每百万 Token（输入 / 输出 / 缓存读取）<br>'+(x.offpeak?'高峰 '+price(x.prices)+'<br>空闲 '+price(x.offpeak):price(x.prices))
 
 }
@@ -363,7 +369,7 @@ function breakdown(x,u,plan){
      text+='<br>其余参数不变，每天约 '+fmt(+threshold.toFixed(2))+' 次提问时，API 费用与 '+plan.name+' 基础月费相当。仅比较金额，需另查套餐额度和可用模型。'
    }
  }else{
-   text=planRule(x)
+   text=(x.bill.term>1?'按 '+x.bill.term+' 个月预付，每期 '+sym(x.currency)+fmt(x.bill.upfront)+'。':'')+planRule(x)
    if(x.used!==undefined)text+=' 每月预计消耗 '+quotaAmount(x.used)+' '+({go:'美元额度',points:'积分',calls:'次请求'}[x.type]||(x.source==='afp'?'AFP':'Credits'))+'。'
    if(x.reason)text+=' 预计超额，仅列基础费。'
  }
@@ -444,7 +450,7 @@ $('#help').onclick=()=>show('计算说明',s.scene==='dsh'?`
 <p>${timeText}按同一比例分摊输入和输出。按标准文本推理价加上已填的工具费用，不含缓存写入附加费、存储、图片、税费及优惠。不同模型分词、能力和完成任务所需调用数不同。</p>
 <h3>套餐与时间</h3>
 <p>编程场景支持从对比区选择套餐与 API。小米按 Credits 核算，选择 MiMo Pro 时按 Pro 扣减，其他模型默认用 Flash 估计套餐用量。腾讯云与百炼按调用次数核算。按每天均匀使用估算最忙 5 小时，按最多连续使用 7 天估算周用量，并检查月额度。智谱默认用 Flash，选择 GLM-5.4 时联动切换。OpenCode 跟随已收录的对应模型，否则按 DeepSeek Flash 估算。动态限额需自行确认。自动化场景仅对比 API。只收录部分方案，购买地区、库存与实际扣费以官方为准。</p>
-<p>季度和年度按相同月用量与月费分别乘 3 和 12，不含年付折扣。默认汇率 7 为可编辑的估算参数。最低费用仅指当前收录方案中的基础价格，不代表能力等价或保证够用。</p>`)
+<p>多月默认按月续订。开启优惠预付后，从可整除统计周期的已收录付款方案中选择总价最低的一种。假设用量和续订价格不变。默认汇率 7 为可编辑的估算参数。最低费用仅指当前收录方案中的基础价格，不代表能力等价或保证够用。</p>`)
 $('#close').onclick=()=>$('dialog').close()
 sync()
 
@@ -462,7 +468,9 @@ function choose(item,model){
 function openChat(){chatGuide({db,state:s,show,source,choose,stale})}
 $('#chatgpt').onclick=openChat
 $('#verdict').onclick=e=>{if(e.target.id==='cgMore')openChat()}
-$('#plans').onclick=$('#openGuide').onclick=()=>planGuide({db,state:s,show,source,logo,choose,openChat})
+function openPlans(initial){planGuide({db,state:s,show,source,logo,choose,openChat,initial})}
+$('#plans').onclick=$('#openGuide').onclick=()=>openPlans()
+$('#series').onclick=()=>openPlans($('#series').dataset.family)
 for(const button of document.querySelectorAll('nav button'))button.disabled=false
 if(new URLSearchParams(location.search).get('view')==='plans')$('#plans').click()
 if(new URLSearchParams(location.search).get('view')==='chatgpt')openChat()

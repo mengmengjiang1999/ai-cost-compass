@@ -12,10 +12,16 @@ function match(text,re) {
   if(!hit) throw Error('价格字段或表头已变化')
   return hit.slice(1).map(n=>Number(n.replaceAll(',','')))
 }
-export function parse(id,html,items) {
-  const t=html.replace(/<(script|style|svg)\b[^>]*>[\s\S]*?<\/\1>/gi,' ')
+function pageText(html){
+  return html.replace(/<(script|style|svg)\b[^>]*>[\s\S]*?<\/\1>/gi,' ')
     .replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;|\u200b/g,' ').replace(/\s+/g,' ')
-  const compact=t.replace(/\s/g,'')
+}
+function compactText(html){
+  return pageText(html).replace(/[\s|\\^]/g,'')
+}
+export function parse(id,html,items) {
+  const t=pageText(html)
+  const compact=id==='ark'?compactText(html):t.replace(/\s/g,'')
   switch(id){
     case 'big':
     case 'zplan': {
@@ -56,7 +62,7 @@ export function parse(id,html,items) {
       return values.slice(0,4).map((v,i)=>[v,values[i+4]])
     }
     case 'ark': {
-      const fees=match(compact,/CodingPlan个人版计费单价.{0,60}Lite套餐1个月([\d.]+)元\/月.{0,40}Pro套餐1个月([\d.]+)元\/月/)
+      const fees=match(compact,/CodingPlan个人版#*计费单价.{0,100}Lite套餐1个月([\d.]+)元\/月.{0,40}Pro套餐1个月([\d.]+)元\/月/)
       const windows=[...compact.matchAll(/每5小时：最多约([\d,]+)次请求。每周：最多约([\d,]+)次请求。每订阅月：最多约([\d,]+)次请求/g)]
       if(windows.length!==2)throw Error('方舟额度表变化')
       return windows.map((w,i)=>[fees[i],...w.slice(1).map(v=>Number(v.replaceAll(',','')))])
@@ -155,6 +161,49 @@ export function parse(id,html,items) {
     default: throw Error('无解析器')
   }
 }
+// Keep multi-month offers separate from the monthly tariff and its quota fields.
+export function parseTerms(id,html,items,rows){
+  const t=compactText(html)
+  const result=items.map((item,i)=>{
+    if(!item.terms)return null
+    switch(id){
+      case 'big':
+      case 'zplan': {
+        match(t,id==='big'?/连续包季8折连续包年7折/:/Quarterly·20%offYearly·30%off/)
+        return {3:+(rows[i][0]*2.4).toFixed(2),12:+(rows[i][0]*8.4).toFixed(2)}
+      }
+      case 'go': {
+        const table=t.split('Plan1month3months6months12months')[1]||''
+        const [fee,quarter,half,year]=match(table,new RegExp((i?'GoPlus':'Go')+'\\$([\\d.]+)\\$([\\d.]+)\\(\\$[\\d.]+/mo\\)\\$([\\d.]+)\\(\\$[\\d.]+/mo\\)\\$([\\d.]+)\\('))
+        if(fee!==rows[i][0])throw Error('Go 月费不一致')
+        return {3:quarter,6:half,12:year}
+      }
+      case 'ark': {
+        const amounts=match(t,/CodingPlan个人版#*计费单价.{0,100}Lite套餐1个月[\d.]+元\/月.{0,12}?3个月([\d.]+)元\/季Pro套餐1个月[\d.]+元\/月.{0,12}?3个月([\d.]+)元\/季/)
+        return {3:amounts[i]}
+      }
+      case 'kim':return {12:match(t,new RegExp(item.name.split(' ')[1]+'¥[\\d,]+/月¥([\\d,]+)/年'))[0]}
+      case 'pro':return {12:match(t,/annualsubscriptiondiscount\(\$([\d,.]+)billedupfront\)/i)[0]}
+      case 'miplan': {
+        const annual=t.split('年度套餐LiteStandardProMax定价')[1]?.slice(0,280)||''
+        const fees=[...annual.matchAll(/[¥￥]([\d,.]+)\/年/g)]
+        const caps=[...annual.matchAll(/([\d,.]+)亿Credits/g)]
+        if(fees.length!==4||caps.length!==4||Number(caps[i][1].replaceAll(',',''))*1e8!==rows[i][1]*12)throw Error('小米年付额度变化')
+        return {12:Number(fees[i][1].replaceAll(',',''))}
+      }
+      default:throw Error('未识别的长周期套餐')
+    }
+  })
+  for(const [i,terms] of result.entries()){
+    if(!terms)continue
+    for(const [period,old] of Object.entries(items[i].terms)){
+      const price=terms[period]
+      if(!Number.isFinite(price)||price<old/2||price>old*2||price>rows[i][0]*Number(period)+.01)throw Error('长周期价格异常')
+    }
+  }
+  return result
+}
+
 export function validate(items,rows) {
   if(items.length!==rows.length) throw Error('缺少价格')
   for(const [i,x] of items.entries()){
@@ -214,6 +263,10 @@ async function planPage(id,url){
 }
 
 async function documentFor(id,src){
+  if(id==='ark'){
+    const pages=await Promise.all(['model-pricing','coding-plan-personal-faq'].map(x=>get('https://ark.volcengine.com/region:cn-beijing/docs/'+x+'.md')))
+    return pages.join('\n')
+  }
   if(id==='tx')return readTencent(src.url)
   const parts=[]
   if(id!=='big'&&id!=='zplan')parts.push(get(src.url+(['gpt','gem','plus','orange','zai','ztools'].includes(id)?'.md':'')))
@@ -227,6 +280,17 @@ async function check(id,src) {
     const body=await documentFor(id,src)
     const rows=parse(id,body,items)
     validate(items,rows)
+    if(items.some(x=>x.terms)){
+      try{
+        const terms=parseTerms(id,body,items,rows)
+        terms.forEach((v,i)=>{if(v)items[i].terms=v})
+        src.termVerified=today()
+        delete src.termReview
+      }catch(error){
+        src.termReview=true
+        console.warn('::warning::'+src.title+' 长周期价格保留上次记录。'+error.message)
+      }
+    }
     items.forEach((item,i)=>{
       const old=item.prices.concat(item.offpeak||[])
       const next=rows[i]

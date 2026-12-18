@@ -8,7 +8,7 @@ export const scenes = {
   dsh:{label:'DSH 会话', months:0}
 }
 export const limits = {
-  actualTasks:[0,1e8], glmPeak:[0,100], mcp:[0,1e8], promo:[0,1], cop:[0,1e8], kiro:[0,1e8], atp:[0,1e8], afp:[0,1e8],
+  prepay:[0,1], actualTasks:[0,1e8], glmPeak:[0,100], mcp:[0,1e8], promo:[0,1], cop:[0,1e8], kiro:[0,1e8], atp:[0,1e8], afp:[0,1e8],
   night:[0,100], misses:[0,1e12], hits:[0,1e12], generated:[0,1e12],
   localCalls:[0,1e8], replyTokens:[0,1000000], searches:[0,1e8], fetches:[0,1e8],
   zsearch:[0,1e8], customCalls:[0,1e8], perThousand:[0,10000000],
@@ -23,7 +23,7 @@ export function preset(scene) {
   return {scene,...values}
 }
 export const defaults = {...preset('code'),
-  actualTasks:0, glmPeak:40, mcp:0, promo:0, cop:0, kiro:0, atp:0, afp:0,
+  prepay:0, actualTasks:0, glmPeak:40, mcp:0, promo:0, cop:0, kiro:0, atp:0, afp:0,
   night:0, compareApi:'mi1', comparePlan:'miplan0', misses:1000000, hits:99000000, generated:250000, localCalls:0, replyTokens:0,
   searches:0, fetches:0, zsearch:0, customCalls:0, perThousand:16,
   flow:1, scanIn:1100, scanOut:800, readIn:900, readOut:150, extractRatio:100,
@@ -46,7 +46,7 @@ export function readParams(search) {
     if(id&&/^[a-z]+[0-9]+$/.test(id))state[key]=id
   }
   if(params.get('currency')==='USD') state.currency='USD'
-  if(['1','3','12'].includes(params.get('months'))) state.months=Number(params.get('months'))
+  if(['1','3','6','12'].includes(params.get('months'))) state.months=Number(params.get('months'))
   return state
 }
 export function usage(s) {

@@ -285,3 +285,48 @@ test('Codex 本地估计解析两列范围，拒绝字段缺失或上下颠倒',
  assert.throws(()=>parse('orange',t.replace('320-2,800',''),models))
  assert.throws(()=>parse('orange',t.replace('350','3200'),models))
 })
+
+import {billing,availableTerms} from '../site/subscriptions.mjs'
+import {tierRows} from '../site/catalog.mjs'
+import {parseTerms} from './check.mjs'
+test('完整账期才采用预付，逐月比较不受影响',()=>{
+ const plan={prices:[10],terms:{3:28.5,6:55.5,12:108}}
+ assert.equal(billing(plan,12,false).total,120)
+ assert.deepEqual(billing(plan,6,true),{term:6,upfront:55.5,total:55.5,monthly:9.25,saved:4.5})
+ assert.equal(billing({...plan,terms:{3:28.5}},6,true).total,57)
+ assert.equal(billing({...plan,terms:{12:108}},6,true).total,60)
+ assert.equal(billing({prices:[25,20],source:'obiz'},12,true).total,240)
+ assert.equal(billing({prices:[0]},12,true).total,0)
+ assert.equal(readParams('?months=6&prepay=1').months,6)
+ assert.equal(readParams('?months=6&prepay=1').prepay,1)
+})
+test('同一用量比较每个档位，价格换算、工具费、超额与 API 对比一致',()=>{
+ const state={...defaults,asks:45,searches:1000,months:12,prepay:1}
+ const rows=tierRows(db,state,'mi1')
+ const find=id=>rows.find(x=>x.id===id)
+ assert.equal(rows.length,51)
+ assert.equal(find('miplan0').fits,false)
+ assert.equal(find('miplan1').fits,true)
+ assert.equal(find('free0').fits,false)
+ assert.equal(find('cop1').fits,false)
+ assert.ok(find('miplan0').usagePercent>100)
+ assert.equal(find('go0').fee,60)
+ assert.equal(find('go0').cost,compare({...state,comparePlan:'go0'}).plan.cost)
+ assert.equal(find('go0').basic,availableTerms(find('go0'))[12]*state.rate)
+ assert.equal(find('go0').monthly,find('go0').basic/12)
+ const alt=tierRows(db,{...state,currency:'USD'},'glm3')
+ assert.equal(alt.find(x=>x.id==='go0').model,'glm3')
+ assert.equal(alt.find(x=>x.id==='big0').model,'glm1')
+ assert.ok(tierRows(db,{...state,scene:'ocr'},'mi1').every(x=>!x.fits&&!x.fee))
+ assert.ok(tierRows(db,{...state,scene:'dsh'},'mi1').filter(x=>x.type==='calls').every(x=>!x.available))
+})
+test('核验月费与预付价分开，拒绝异常折扣和错档',()=>{
+ const sections=[{terms:{3:283.2,12:991.2}}]
+ assert.deepEqual(parseTerms('big','连续包季 8折 连续包年 7折',sections,[[118]]),[{3:283.2,12:991.2}])
+ assert.throws(()=>parseTerms('big','连续包季 9折 连续包年 7折',sections,[[118]]))
+ const go=[{terms:{3:28.5,6:55.5,12:108}}]
+ const html='Plan 1 month 3 months 6 months 12 months Go $10 $28.50 ($9.50/mo) $55.50 ($9.25/mo) $108 ($9/mo)'
+ assert.deepEqual(parseTerms('go',html,go,[[10]]),[go[0].terms])
+ assert.throws(()=>parseTerms('go',html,go,[[20]]))
+ assert.throws(()=>parseTerms('go',html.replace('$108','$1008'),go,[[10]]))
+})

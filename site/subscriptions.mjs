@@ -47,15 +47,36 @@ export function effective(fee,quota,percent){
   if(!quota.total||percent<=0)return null
   return fee*quota.size/(quota.total*percent/100)
 }
+export function availableTerms(item){
+  return item.source==='obiz'?{12:item.prices[1]*12}:item.terms||{}
+}
+
+// Only compare whole billing periods. Never charge a year for a shorter stay.
+export function billing(item,months=1,prepay=false){
+  const full=item.prices[0]*months
+  let term=1,upfront=item.prices[0]
+  if(prepay){
+    for(const [period,amount] of Object.entries(availableTerms(item))){
+      if(months%period===0&&amount/period<upfront/term){
+        term=Number(period)
+        upfront=amount
+      }
+    }
+  }
+  const total=upfront*(months/term)
+  return {term,upfront,total,monthly:total/months,saved:full-total}
+}
+
 export function subscription(s,u,item,factor,extra){
   const type=item.kind||(item.prices.length===4?'calls':'dynamic')
   const session=s.scene==='dsh'
   if(s.scene==='agent'||(s.scene!=='code'&&!session&&type!=='dynamic'))return null
   if(session&&!['credit','points','go'].includes(type))return null
   const months=s.months||1
-  const original=item.prices[0]*months
+  const bill=billing(item,months,s.prepay)
+  const original=bill.total
   const q=allowance(item,s)
-  const row={...item,kind:'sub',type,original,cost:original*factor,q,model:q.model,
+  const row={...item,kind:'sub',type,bill,original,cost:original*factor,q,model:q.model,
     reason:'',quota:[],capacity:null,uncertain:false}
   if(type==='dynamic'||(type==='meter'&&!s[item.source]))return {...row,uncertain:true}
   if(type==='calls'){

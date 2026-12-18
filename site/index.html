@@ -9,7 +9,7 @@
 <body>
 <header><div class="wrap top">
   <a class="brand" href="./"><img src="mark.svg" width="34" alt="">AI 费用指南针</a>
-  <nav><a class="active" href="./">费用对比</a><button disabled id="plans">订阅套餐</button><button disabled id="chatgpt">ChatGPT</button><button disabled id="prices">价格数据</button><button disabled id="help">计算说明</button></nav>
+  <nav><a class="active" href="./">费用对比</a><button disabled id="plans">套餐对比</button><button disabled id="chatgpt">ChatGPT</button><button disabled id="prices">价格数据</button><button disabled id="help">计算说明</button></nav>
   <div class="end"><button id="stamp">正在读取价格</button><a id="github" href="https://github.com/mengmengjiang1999/ai-cost-compass" target="_blank" rel="noopener" aria-label="GitHub 源码"></a></div>
 </div></header>
 <main class="wrap">
@@ -48,7 +48,7 @@
     </aside>
     <section>
       <div class="heading result"><h2>费用预估</h2><div class="actions">
-      <select aria-label="统计周期" id="months"><option id="once" value="0" hidden>本批任务</option><option value="1">每月</option><option value="3">每季度</option><option value="12">每年</option></select>
+      <select aria-label="统计周期" id="months"><option id="once" value="0" hidden>本批任务</option><option value="1">每月</option><option value="3">每季度</option><option value="6">半年</option><option value="12">每年</option></select>
       <select aria-label="货币" id="currency"><option value="CNY">¥ CNY</option><option value="USD">$ USD</option></select>
       <button id="share" title="复制当前参数链接" aria-label="复制当前参数链接"></button></div></div>
       <div id="pipeline" hidden>
@@ -74,12 +74,13 @@
             <div id="apiBill"></div>
           </div>
         </div>
+        <label id="billingMode" hidden><input type="checkbox" id="prepay">优先优惠预付，未收录预付价时按月累计</label>
         <div id="measure" class="ocr-fields"></div>
         <div id="glmParams"></div>
         <div id="verdict" aria-live="polite"></div>
         <div id="quotas"></div>
         <div id="economics"></div>
-        <button id="openGuide">查看全部套餐的额度与用满单价 →</button>
+        <div class="guideLinks"><button id="series">比较同系列档位 →</button><button id="openGuide">全部套餐对比 →</button></div>
         <details id="compareDetail">
           <summary>计费明细与适用范围</summary>
           <div id="comparisonNotes"></div>
