@@ -330,3 +330,72 @@ test('核验月费与预付价分开，拒绝异常折扣和错档',()=>{
  assert.throws(()=>parseTerms('go',html,go,[[20]]))
  assert.throws(()=>parseTerms('go',html.replace('$108','$1008'),go,[[10]]))
 })
+
+import {mix,tokenEstimate,tokenPlan} from '../site/token-plan.mjs'
+const tokenCase=(id,options={})=>{
+ const s={...defaults,customMix:1,hitPct:0,outPct:0,...options}
+ const row=tierRows(db,s,s.compareApi).find(x=>x.id===id)
+ return tokenEstimate(row,s,db.items)
+}
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8*Math.max(1,Math.abs(b)),[a,b].join(' ≈ '))
+test('用量减半，Token 减半、订阅单价翻倍、同量 API 减半，零用量无单价',()=>{
+ const row={monthly:39,source:'miplan',q:{total:4.1e9,caps:[null,null,4.1e9],model:'mi1',rates:[100,2,200],scale:1}}
+ const run=fill=>tokenEstimate(row,{...defaults,fill,customMix:1,outPct:0,hitPct:0},[{id:'mi1',prices:[1,2,.02],currency:'CNY'}])
+ const full=run(100),half=run(50),zero=run(0)
+ assert.equal(full.tokens,41e6)
+ assert.equal(half.tokens,20.5e6)
+ near(half.unit,2*full.unit)
+ near(half.full,39/41)
+ near(half.parity,3900/41)
+ assert.equal(half.apiCost,20.5)
+ assert.equal(zero.apiCost,0)
+ assert.equal(zero.fee,39)
+ assert.equal(zero.unit,null)
+ assert.equal(zero.apiUnit,1)
+})
+test('每周持续用量与只跑一周，分别按周分摊与整月付费',()=>{
+ for(const id of ['miplan0','go0','big0','zplan1']){
+   const month=tokenCase(id)
+   const week=tokenCase(id,{week:1})
+   const once=tokenCase(id,{week:1,singleWeek:1})
+   near(week.tokens,month.tokens*7/30)
+   near(week.unit,month.unit)
+   near(once.fee,month.fee)
+   near(once.budget,id==='go0'?month.budget/2:id==='miplan0'?month.budget:week.budget)
+   near(once.unit,month.unit*month.budget/once.budget)
+ }
+})
+test('按模型、时段和缓存比例反推，DSH 不重复计算缓存或工具费',()=>{
+ const base=tokenCase('miplan0')
+ near(tokenCase('miplan0',{outPct:100}).unit,base.unit*2)
+ near(tokenCase('miplan0',{hitPct:100}).unit,base.unit*.02)
+ near(tokenCase('miplan0',{night:100}).unit,base.unit*.8)
+ near(tokenCase('miplan0',{compareApi:'mi2'}).unit,base.unit*3)
+ const s={...defaults,scene:'dsh',hits:60,misses:20,generated:20,searches:200,localCalls:50,replyTokens:10}
+ assert.deepEqual(mix(s),{out:.2,hit:.75})
+ near(tokenCase('miplan0',s).unit,base.unit*.612)
+ const empty=mix({...s,hits:0,misses:0,generated:0})
+ assert.ok(Number.isFinite(empty.out))
+ const rows=tierRows(db,{...s,months:12,prepay:1,currency:'USD'},'ds1','mi2','glm3')
+ assert.deepEqual([...new Set(rows.filter(tokenPlan).map(x=>x.model).filter(Boolean))].sort(),['ds1','glm3','mi2'])
+ const go=rows.find(x=>x.id==='go0')
+ near(tokenEstimate(go,s,items).fee,go.bill.monthly)
+})
+test('账单样本按相同用法外推，未提供时不虚构 Token 或同模型 API',()=>{
+ const unknown=tokenCase('atp0')
+ assert.equal(unknown.tokens,null)
+ assert.equal(unknown.unit,null)
+ const known=tokenCase('atp0',{sampleCredits:3.18,sampleTokens:49716})
+ near(known.tokens,unknown.used*49716/3.18)
+ assert.equal(known.apiUnit,null)
+ assert.equal(tokenCase('plus14'),null)
+ assert.equal(tokenCase('tx11'),null)
+})
+test('分享参数保留周月模式、小数比例和样本，越界输入回退',()=>{
+ const s=readParams('?week=1&singleWeek=1&fill=73&hitPct=99.6&outPct=0.25&customMix=1&sampleCredits=3.18&sampleTokens=49716')
+ assert.deepEqual([s.fill,s.week,s.singleWeek,s.sampleCredits,s.sampleTokens],[73,1,1,3.18,49716])
+ near(mix(s).out,.0025)
+ near(mix(s).hit,.996)
+ assert.equal(readParams('?fill=-1&week=5').fill,defaults.fill)
+ assert.equal(readParams('?fill=0').fill,0)
+})

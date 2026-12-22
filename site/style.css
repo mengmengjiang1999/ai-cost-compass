@@ -328,9 +328,6 @@ dialog .heading{z-index:1}
 .guideTools,.guideTitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .guideTools{justify-content:space-between;margin-top:8px}
 .guideTools label{font-size:13px;gap:6px}
-.guideTools label:first-child{display:grid;grid-template-columns:auto 40px minmax(65px,1fr)}
-.guideTools input[type=range]{margin:0;min-width:0}
-#usageLabel{color:var(--blue)}
 .guideTools select{min-width:0;max-width:100%}
 .guideGroup{margin:18px 0 26px;font-size:13px}
 .guideTitle{background:#eff4ff;padding:9px 12px;border-radius:9px;font-size:12px}
@@ -452,3 +449,81 @@ dialog:has(#guideList){width:min(1130px,96vw);max-height:92vh}
  .guideLinks button{font-size:12px!important}
 }
 #tierShare{font-size:13px;color:var(--blue);font-weight:550}
+
+/* Token Plan usage and blended cost */
+.singleWeek{justify-content:flex-start;margin-top:5px;font-size:12px;gap:5px;accent-color:var(--blue)}
+#tokenPanel,#guideUsage{background:#f4f7ff;border:1px solid #dfe7fc;border-radius:12px;padding:14px 16px;margin:14px 0;color:var(--text);font-size:13px}
+#tokenPanel .heading{margin-bottom:10px}
+#tokenPanel .heading strong{font-size:15px;color:var(--ink)}
+#allTokens,#tokenMode,.mixFields button,.tokenControls a{color:var(--blue);font-weight:550}
+.tokenSlide,.tokenPeriod,.tokenQuick,.mixFields{display:flex;align-items:center;gap:12px}
+.tokenPeriod,.tokenQuick{gap:3px}
+.tokenSlide label{gap:6px;white-space:nowrap}
+.tokenSlide label b{color:var(--blue);width:38px}
+.tokenPeriod{padding:3px;border-radius:9px;background:#e6edff}
+.tokenSlide button{padding:4px 9px;color:#415272;font-size:12px;border-radius:6px;white-space:nowrap}
+.tokenSlide button[aria-pressed=true],.tokenSlide button:hover{color:var(--blue);background:white;box-shadow:0 1px 4px #1e327118;font-weight:650}
+.tokenSlide input[type=range]{flex:1;min-width:65px;margin:0;height:26px;touch-action:pan-y}
+.tokenExplain,.tokenControls details,#tokenResult p,.tokenBasis{font-size:12px;color:#546580;margin-top:6px}
+.tokenControls summary{color:#2856b8}
+.tokenControls summary:after{content:'⌄';margin-left:6px}
+.tokenControls details[open] summary:after{content:'⌃'}
+.mixFields{flex-wrap:wrap;margin:8px 0}
+.mixFields label{gap:6px}
+.mixFields input{background:white;border:1px solid #d4def0;width:74px;padding:6px;border-radius:6px}
+.sample input{width:108px}
+.tokenControls small{font-size:12px}
+.tokenBasis{border-top:1px solid #dde6fb;padding-top:10px;margin-top:12px;font-weight:550}
+.tokenStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(106px,1fr));margin:9px 0 6px;gap:5px;text-align:center}
+.tokenStats div{border-radius:8px;background:white;padding:7px 2px;font-size:12px;color:#566682}
+.tokenStats strong{display:block;font-size:16px;color:var(--ink);overflow-wrap:anywhere}
+.tokenStats div:nth-child(2){background:#e2f5ef}
+.tokenStats div:nth-child(2) strong,.tokenLineRow strong,.tokenLine strong{color:#087860}
+.tokenLine{font-size:12px;background:#f4f7ff;padding:5px;border-radius:7px;margin-top:6px}
+.tokenLineRow{display:grid;grid-template-columns:1.45fr 1fr .85fr .85fr;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:10px 12px;color:var(--ink);overflow-wrap:anywhere;font-size:14px}
+.tokenLineRow>div:not(:first-child){text-align:right}
+.tokenLineRow span,.tokenLineRow small{display:block;font-size:12px;color:#61708c;font-weight:400}
+.tokenLineRow strong{font-size:16px}
+#body:has(.compact) #tierInputs{display:none}
+#body:has(.compact) .tierFoot{display:none}
+@media(min-width:881px) and (min-height:680px){
+ #guideUsage:not(:has(details[open])){position:sticky;top:133px;z-index:1}
+}
+@media(max-width:880px) and (min-height:540px){
+ #body:has(.compact) .tierBar{position:static}
+ #body:has(.compact) #guideUsage{display:contents}
+ #body:has(.compact) .tokenSlide{position:sticky;top:66px;z-index:1;margin-top:10px;background:#f4f7ff;border:1px solid #dfe7fc;padding:8px;border-radius:10px;font-size:13px}
+}
+@media(max-width:1050px){
+ .top{gap:12px}
+ nav{gap:11px}
+ .tokenSlide{flex-wrap:wrap;gap:6px 12px}
+ .tokenSlide input[type=range]{flex-basis:150px}
+}
+@media(max-width:870px){
+ nav{font-size:12px;gap:8px}
+ .end{gap:10px}
+ .brand{font-size:16px}
+}
+@media(max-width:660px){
+ .tokenSlide{justify-content:space-between}
+ .tokenSlide input[type=range]{flex-basis:100%}
+ .tokenQuick{width:100%;justify-content:space-between}
+ #tokenPanel,#guideUsage{padding:10px}
+ .tokenStats{grid-template-columns:1fr 1fr}
+ .tokenLineRow{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 2px;font-size:13px}
+ .tokenLineRow>div:first-child{grid-column:1/-1}
+ .tokenLineRow>div:nth-child(2){text-align:left}
+ .tokenLineRow span,.tokenLineRow small{font-size:11px}
+ .tokenLineRow strong{font-size:14px}
+ .guideTools select{flex:1}
+ .sample label{width:100%}
+}
+@media(max-width:395px){
+ nav{gap:3px;font-size:11px}
+ .tokenLineRow{font-size:12px}
+}
+@media(max-width:355px){
+ nav{height:auto;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:6px;font-size:12px;padding:5px 0}
+ nav .active:after{bottom:-2px}
+}

@@ -1,6 +1,7 @@
 import {grants,isChatGPT} from './chatgpt.mjs'
 import {availableTerms,effective,isApi,meters} from './subscriptions.mjs'
 import {defaults,estimate,limits,preset} from './calc.mjs'
+import {usageControls,tokenPlan,tokenLine} from './token-plan.mjs'
 
 const fmt=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:2})
 const labels={1:'月付',3:'季付',6:'半年付',12:'年付'}
@@ -11,16 +12,18 @@ const unit=x=>({go:'美元额度',points:'积分',credit:'Credits',calls:'次请
 const quantity=(n,u)=>n>=1e8?fmt(n/1e8)+' 亿 '+u:fmt(n)+' '+u
 const money=(n,c)=>(n>0&&n<.01?'＜':'')+(c==='USD'?'$':'¥')+fmt(n>0&&n<.01 ? .01 : n)
 const opt=(v,t)=>`<option value="${v}">${t}</option>`
-export function tierRows(db,state,goModel){
+export function tierRows(db,state,goModel,miModel=state.compareApi,glmModel=state.compareApi){
   const plans=db.items.filter(x=>x.kind!=='ocr'&&!isApi(x))
   const monthly={...state,scene:'code',months:state.months||1}
   if(!['code','dsh'].includes(state.scene)){
     for(const key of ['searches','fetches','zsearch','localCalls','customCalls'])monthly[key]=0
   }
-  // Keep one common workload. Only Go has an independently selected model.
+  // Keep a common workload while allowing each family its own model.
   const simulate=s=>{
     const compute=(items,compareApi)=>estimate({...s,compareApi},items,db.tools)
-    return [...compute(plans.filter(x=>x.kind!=='go'),s.compareApi),
+    return [...compute(plans.filter(x=>!['go','credit','points'].includes(x.kind)),s.compareApi),
+      ...compute(plans.filter(x=>x.kind==='credit'),miModel),
+      ...compute(plans.filter(x=>x.kind==='points'),glmModel),
       ...compute(plans.filter(x=>x.kind==='go'),goModel)]
   }
   const calculated=new Map(simulate(monthly).map(x=>[x.id,x]))
@@ -48,18 +51,21 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
   const title=id=>titles[id]||db.sources[id].title
   show('订阅套餐对比 · '+catalog.length+' 档',`
     <div class="tierBar">
-      <select aria-label="选择供应商" id="vendor">${opt('','全部厂商')+order.filter(id=>id!=='obiz').map(id=>opt(id,id==='plus'?'ChatGPT 全部档位':title(id))).join('')}</select>
+      <select aria-label="选择供应商" id="vendor">${opt('','全部厂商')+opt('tokens','Token 单价对比')+order.filter(id=>id!=='obiz').map(id=>opt(id,id==='plus'?'ChatGPT 全部档位':title(id))).join('')}</select>
       <select aria-label="对比周期" id="termMonths">${[1,3,6,12].map(n=>opt(n,n+' 个月')).join('')}</select>
       <select aria-label="对比币种" id="termCurrency">${opt('CNY','人民币 ¥')+opt('USD','美元 $')}</select>
       <label><input id="usePrepay" type="checkbox">优先优惠预付</label>
       <button id="comparePicked"></button><button id="clearPicked">清空</button>
     </div>
     <div class="guideTools">
-      <label>假设用掉 <b id="usageLabel"></b><input type="range" min="0" max="100" value="50" id="fill"></label>
-      <label>OpenCode 用 <select id="goModel">${Object.entries(go.goModels).map(([id,[name]])=>opt(id,name)).join('')}</select></label>
+      <label>小米 <select id="miModel">${['mi1','mi2'].map(id=>opt(id,go.goModels[id][0])).join('')}</select></label>
+      <label>智谱 / Z.ai <select id="glmModel">${['glm1','glm3'].map(id=>opt(id,go.goModels[id][0])).join('')}</select></label>
+      <label>OpenCode <select id="goModel">${Object.entries(go.goModels).map(([id,[name]])=>opt(id,name)).join('')}</select></label>
       <button id="tierShare">复制对比链接</button>
+      <button id="tokenMode">只看 Token 单价 →</button>
       <button id="cgGuide">ChatGPT 赠额与团队测算 →</button>
     </div>
+    <div id="guideUsage"></div>
     <details id="tierInputs"><summary id="loadSummary"></summary>
       <div id="tierFields" class="ocr-fields"></div>
       <p>实测数据按每月填写，填 0 表示未知。每个平台的积分独立核算。其他参数沿用主页，关闭弹窗后可再调整。</p>
@@ -67,12 +73,19 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
     <p id="guideTip"></p>
     <div id="guideList"></div>
     <p class="tierFoot">按单人或单席估算。对比表只计订阅费与已填的独立工具费，不含税、追加包和赠额抵扣。优惠预付取能覆盖整个周期的最低已核验价格，假设续订同价。未列出预付价时按月累计。单价和每问分摊只算基础费。不同厂商积分不能互换。只公布相对倍率时按各自基准估算，不代表固定请求次数。</p>`)
-  const vendor=$('#vendor'),fill=$('#fill'),goSelect=$('#goModel'),term=$('#termMonths')
+  const vendor=$('#vendor'),goSelect=$('#goModel'),term=$('#termMonths')
+  const mi=$('#miModel'),glm=$('#glmModel')
+  const controls=usageControls($('#guideUsage'),'fill',patch=>{Object.assign(s,patch);draw()})
   const choice=initial||options.get('vendor')
+  if(choice==='tokens')vendor.value='tokens'
   if(order.includes(choice))vendor.value=choice==='obiz'?'plus':choice
   goSelect.value=Object.hasOwn(go.goModels,s.compareApi)?s.compareApi:'ds0'
   if(Object.hasOwn(go.goModels,options.get('goModel')))goSelect.value=options.get('goModel')
-  if(options.has('fill')&&Number.isFinite(Number(options.get('fill'))))fill.value=options.get('fill')
+  for(const select of [mi,glm]){
+    const model=options.get(select.id)||s.compareApi
+    if([...select.options].some(o=>o.value===model))select.value=model
+  }
+  if(!initial&&options.has('fill')&&Number.isFinite(Number(options.get('fill'))))s.fill=Math.round(Math.max(0,Math.min(100,Number(options.get('fill')))))
   term.value=s.months
   $('#termCurrency').value=s.currency
   $('#usePrepay').checked=!!s.prepay
@@ -88,27 +101,42 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
     s.months=Number(term.value)
     s.prepay=Number($('#usePrepay').checked)
     s.currency=$('#termCurrency').value
-    const percent=Number(fill.value)
-    fill.style.setProperty('--p',percent+'%')
-    $('#usageLabel').textContent=percent+'%'
-    const rows=tierRows(db,s,goSelect.value)
+    const percent=s.fill
+    const compact=!only&&vendor.value==='tokens'
+    const rows=tierRows(db,s,goSelect.value,mi.value,glm.value)
     const ids=new Map(rows.map(x=>[x.id,x]))
-    const visible=only?[...selected].map(id=>ids.get(id)):rows.filter(x=>!vendor.value||family(x)===vendor.value||(vendor.value==='plus'&&isChatGPT(x)))
+    const visible=compact?rows.filter(tokenPlan):only?[...selected].map(id=>ids.get(id)):rows.filter(x=>!vendor.value||family(x)===vendor.value||(vendor.value==='plus'&&isChatGPT(x)))
+    mi.parentElement.hidden=!visible.some(x=>x.type==='credit')
+    glm.parentElement.hidden=!visible.some(x=>x.type==='points')
     goSelect.parentElement.hidden=!visible.some(x=>x.type==='go')
-    fill.parentElement.hidden=!visible.some(x=>x.q.total||x.relative)
+    controls(s,visible)
+    $('#guideUsage').hidden=!visible.some(x=>x.q.total||x.relative)
+    $('#dialogTitle').textContent=compact?'Token 单价对比 · '+visible.length+' 档':'订阅套餐对比 · '+catalog.length+' 档'
+    $('#tokenMode').textContent=compact?'全部套餐 →':'只看 Token 单价 →'
+    $('#cgGuide').hidden=$('#comparePicked').hidden=compact
+    $('#guideList').classList.toggle('compact',compact)
     $('#usePrepay').disabled=s.months===1
     $('#comparePicked').disabled=!selected.size
     $('#comparePicked').textContent=only?'返回全部':'只看已选 ('+selected.size+')'
-    $('#clearPicked').hidden=!selected.size
+    $('#clearPicked').hidden=compact||!selected.size
     $('#loadSummary').textContent=(s.scene==='code'?`每天 ${s.asks} 问 · 每月 ${s.days} 天 · 每问 ${s.calls} 次调用`:s.scene==='dsh'?'沿用 DSH 会话总量，窗口限制需核对':'仅比较订阅价格与标称额度')+' · 调整用量与实测值'
     $('#guideTip').textContent=(only?'以第一个勾选的套餐为基准，差价按整个周期计算。':'勾选不同厂商或档位可放在一起比较。差价默认与同系列上一档比较。')+' 1 美元 ≈ '+s.rate+' 元。'
-    const groups=only?['picked']:order.filter(id=>visible.some(x=>family(x)===id))
+    if(compact)$('#guideTip').textContent='单价按每百万 Token 计算，仅含模型用量。API 按同模型直购价，未列缓存价按普通输入算。1 美元 ≈ '+s.rate+' 元。'
+    const groups=compact?['miplan','atp','big','zplan','go']:only?['picked']:order.filter(id=>visible.some(x=>family(x)===id))
     $('#guideList').innerHTML=groups.map(id=>{
       const group=only?visible:visible.filter(x=>family(x)===id)
       const sources=[...new Set(group.map(x=>x.source))]
       const eligible=group.filter(x=>x.fits)
       const lowest=Math.min(...eligible.map(x=>x.cost))
       const heading=only?'已选 '+group.length+' 档':title(id)
+      if(compact){
+        const {q}=group[0]
+        const model=q.modelName||'按上方百炼账单样本换算'
+        const timing=id==='miplan'?'夜间 '+s.night+'%':q.sale?'Flash 限时半价':q.model?.startsWith('glm')&&id!=='go'?'高峰 '+s.glmPeak+'%':q.model?.startsWith('ds')?'高峰 '+s.peak+'%':''
+        return `<section class="guideGroup"><div class="guideTitle">${logo(group[0])}<strong>${heading}</strong><span>${model} ${timing}</span></div>
+          ${group.map(x=>tokenLine(x,s,db.items,true)).join('')}
+          <div class="tierSources">${source(id)} ${q.model?source(db.items.find(x=>x.id===q.model).source):''}</div></section>`
+      }
       const header=`<div class="guideTitle">${only?'':logo(group[0])}<strong>${heading}</strong><span>${eligible.length?'当前用量下预计够用 '+eligible.length+' 档':'未确认有可覆盖全部用量的档位'}</span></div>`
       const cards=group.map((x,i)=>{
         const base=i?group[only?0:i-1]:null
@@ -147,7 +175,7 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
             ${x.saved>0?'<small class="fits">比月付省 '+cash(x.saved)+'</small>':''}
             ${x.fee?'<small>总额含工具 '+cash(x.fee)+'</small>':''}
           </div>
-          <div class="tierCosts">${units}${taskFee?'<small>'+taskFee+'</small>':''}</div>
+          <div class="tierCosts">${units}${tokenPlan(x)?tokenLine(x,s,db.items):''}${taskFee?'<small>'+taskFee+'</small>':''}</div>
           <button data-choose="${x.id}">与 API 比 ↗</button>
           <div class="tierTerms">${priceText}${x.source==='obiz'?' / 席':''}${x.type==='credit'&&x.term===12?' · 按全年总额均摊':''}${x.relative||(only&&q.total)?' · '+x.note:''}</div>
         </div>`
@@ -167,10 +195,12 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
   $('#tierShare').onclick=async()=>{
     const url=new URL(location.pathname,location.origin)
     url.searchParams.set('view','plans')
-    if(selected.size)url.searchParams.set('plans',[...selected].join(','))
+    if(selected.size&&vendor.value!=='tokens')url.searchParams.set('plans',[...selected].join(','))
     else if(vendor.value)url.searchParams.set('vendor',vendor.value)
     url.searchParams.set('goModel',goSelect.value)
-    url.searchParams.set('fill',fill.value)
+    url.searchParams.set('miModel',mi.value)
+    url.searchParams.set('glmModel',glm.value)
+    url.searchParams.set('fill',s.fill)
     const base={...defaults,...preset(s.scene)}
     const params=new URLSearchParams({scene:s.scene})
     for(const [k,value] of Object.entries(s)){
@@ -185,7 +215,8 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
     }catch{prompt('复制对比链接',url.href)}
   }
   $('#cgGuide').onclick=()=>{$('dialog').close();openChat()}
-  fill.oninput=goSelect.onchange=term.onchange=$('#termCurrency').onchange=$('#usePrepay').onchange=draw
+  mi.onchange=glm.onchange=goSelect.onchange=term.onchange=$('#termCurrency').onchange=$('#usePrepay').onchange=draw
+  $('#tokenMode').onclick=()=>{only=false;vendor.value=vendor.value==='tokens'?'':'tokens';draw()}
   vendor.onchange=()=>{only=false;draw()}
   $('#comparePicked').onclick=()=>{only=!only;vendor.value='';draw();$('dialog').scrollTop=0}
   $('#clearPicked').onclick=()=>{selected.clear();only=false;draw()}
@@ -207,7 +238,10 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
     if(!id)return
     $('dialog').close()
     Object.assign(state,s)
-    choose(catalog.find(x=>x.id===id),goSelect.value)
+    const row=catalog.find(x=>x.id===id)
+    if(row.kind==='credit')state.compareApi=mi.value
+    if(row.kind==='points')state.compareApi=glm.value
+    choose(row,goSelect.value)
   }
   draw()
 }

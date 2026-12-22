@@ -8,6 +8,7 @@ export const scenes = {
   dsh:{label:'DSH 会话', months:0}
 }
 export const limits = {
+  fill:[0,100],week:[0,1],singleWeek:[0,1],customMix:[0,1],outPct:[0,100],hitPct:[0,100],sampleCredits:[0,1e9],sampleTokens:[0,1e12],
   prepay:[0,1], actualTasks:[0,1e8], glmPeak:[0,100], mcp:[0,1e8], promo:[0,1], cop:[0,1e8], kiro:[0,1e8], atp:[0,1e8], afp:[0,1e8],
   night:[0,100], misses:[0,1e12], hits:[0,1e12], generated:[0,1e12],
   localCalls:[0,1e8], replyTokens:[0,1000000], searches:[0,1e8], fetches:[0,1e8],
@@ -23,6 +24,7 @@ export function preset(scene) {
   return {scene,...values}
 }
 export const defaults = {...preset('code'),
+  fill:50,week:0,singleWeek:0,customMix:0,outPct:10,hitPct:40,sampleCredits:0,sampleTokens:0,
   prepay:0, actualTasks:0, glmPeak:40, mcp:0, promo:0, cop:0, kiro:0, atp:0, afp:0,
   night:0, compareApi:'mi1', comparePlan:'miplan0', misses:1000000, hits:99000000, generated:250000, localCalls:0, replyTokens:0,
   searches:0, fetches:0, zsearch:0, customCalls:0, perThousand:16,
@@ -37,7 +39,7 @@ export function readParams(search) {
   if(Object.hasOwn(scenes,scene)) Object.assign(state,preset(scene))
   for(const [k,[min,max]] of Object.entries(limits)){
     const n = Number(params.get(k))
-    if(params.get(k)?.trim() && n>=min && n<=max) state[k] = ['rate','perThousand'].includes(k)?Math.round(n*100)/100:Math.round(n)
+    if(params.get(k)?.trim() && n>=min && n<=max) state[k] = ['rate','perThousand','outPct','hitPct','sampleCredits'].includes(k)?Math.round(n*100)/100:Math.round(n)
   }
   // Links saved before token mode was added used only per-page pricing.
   if(scene==='ocr'&&!params.has('flow')&&params.has('prior')) state.flow=0
@@ -82,7 +84,7 @@ function ocrCost(s,u,item,factor) {
 function exchange(item,s){
   return (item.currency==='CNY'?1:s.rate)/(s.currency==='CNY'?1:s.rate)
 }
-function tokenBill(s,item,input,output,cache,hitCount){
+export function tokenBill(s,item,input,output,cache,hitCount){
   const rates=item.prices.map((v,i)=>item.offpeak?item.offpeak[i]+(v-item.offpeak[i])*s.peak/100:v)
   const cached=rates[2]===null?0:(hitCount??input*cache/100)
   const parts=[(input-cached)*rates[0],output*rates[1],cached*rates[2]].map(v=>v/1e6)

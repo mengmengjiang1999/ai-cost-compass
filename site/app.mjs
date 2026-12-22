@@ -1,6 +1,7 @@
 import {chatGuide,isChatGPT,grants} from './chatgpt.mjs'
 import {availableTerms,effective,meters,flashSale} from './subscriptions.mjs'
 import {planGuide} from './catalog.mjs'
+import {usageControls,tokenPlan,tokenSummary} from './token-plan.mjs'
 import {defaults,limits,scenes,preset,readParams,usage,estimate,toolUsage,modelChoices,compareCosts} from './calc.mjs'
 const $=q=>document.querySelector(q)
 const paths={
@@ -161,6 +162,15 @@ function planRule(plan){
  if(type==='meter')return '请按同样工作量在厂商账单实际消耗的额度填写。没有提供时仅对比基础费。'
  return '厂商未给固定 Token 数。请参考实际用量面板和重置时间。'
 }
+const tokenControls=usageControls($('#tokenControls'),'tokenFill',patch=>{
+ Object.assign(s,patch)
+ drawTokens()
+})
+let tokenRow
+function drawTokens(){
+ tokenControls(s,[tokenRow])
+ $('#tokenResult').innerHTML=tokenSummary(tokenRow,s,db.items)
+}
 function renderComparison(list){
  const comparison=compareCosts(s,list)
  $('#comparison').hidden=$('#nightPanel').hidden=!comparison
@@ -225,6 +235,11 @@ function renderComparison(list){
    <div class="track"><div style="width:${Math.min(percent,100)}%"></div></div></div>`
  }).join('')
  const monthlyFee=(plan.cost-plan.fee)/(s.months||1)
+ $('#tokenPanel').hidden=!tokenPlan(plan)
+ if(tokenPlan(plan)){
+   tokenRow={...plan,monthly:monthlyFee}
+   drawTokens()
+ }
  const pct=100*plan.used/q.total
  const actual=plan.used===undefined||noQuota?null:pct
  $('#economics').innerHTML=q.total?`<b>每${q.label}成本</b> · 基础月费 ${money(monthlyFee)}，未用满仍全额收取${type==='points'?'（按 30 天折算）':''}
@@ -470,7 +485,9 @@ $('#chatgpt').onclick=openChat
 $('#verdict').onclick=e=>{if(e.target.id==='cgMore')openChat()}
 function openPlans(initial){planGuide({db,state:s,show,source,logo,choose,openChat,initial})}
 $('#plans').onclick=$('#openGuide').onclick=()=>openPlans()
+$('#tokenGuide').onclick=$('#allTokens').onclick=()=>openPlans('tokens')
 $('#series').onclick=()=>openPlans($('#series').dataset.family)
 for(const button of document.querySelectorAll('nav button'))button.disabled=false
 if(new URLSearchParams(location.search).get('view')==='plans')$('#plans').click()
+if(new URLSearchParams(location.search).get('view')==='tokens')openPlans('tokens')
 if(new URLSearchParams(location.search).get('view')==='chatgpt')openChat()

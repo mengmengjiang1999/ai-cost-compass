@@ -9,7 +9,7 @@
 <body>
 <header><div class="wrap top">
   <a class="brand" href="./"><img src="mark.svg" width="34" alt="">AI 费用指南针</a>
-  <nav><a class="active" href="./">费用对比</a><button disabled id="plans">套餐对比</button><button disabled id="chatgpt">ChatGPT</button><button disabled id="prices">价格数据</button><button disabled id="help">计算说明</button></nav>
+  <nav><a class="active" href="./">费用对比</a><button disabled id="plans">套餐对比</button><button disabled id="tokenGuide">Token 单价</button><button disabled id="chatgpt">ChatGPT</button><button disabled id="prices">价格数据</button><button disabled id="help">计算说明</button></nav>
   <div class="end"><button id="stamp">正在读取价格</button><a id="github" href="https://github.com/mengmengjiang1999/ai-cost-compass" target="_blank" rel="noopener" aria-label="GitHub 源码"></a></div>
 </div></header>
 <main class="wrap">
@@ -79,6 +79,11 @@
         <div id="glmParams"></div>
         <div id="verdict" aria-live="polite"></div>
         <div id="quotas"></div>
+        <div id="tokenPanel" hidden>
+          <div class="heading"><strong>Token 单价试算</strong><button id="allTokens">各档单价对比 →</button></div>
+          <div id="tokenControls"></div>
+          <div id="tokenResult" aria-live="polite"></div>
+        </div>
         <div id="economics"></div>
         <div class="guideLinks"><button id="series">比较同系列档位 →</button><button id="openGuide">全部套餐对比 →</button></div>
         <details id="compareDetail">

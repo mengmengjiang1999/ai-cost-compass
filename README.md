@@ -13,6 +13,15 @@
 - 默认按月累计。选择季度、半年或全年后，可勾选「优先优惠预付」。分界点只比较金额，不保证模型等价、同一任务耗用相同或套餐足够。
 - 官方链接和每个来源的核验日期见网页「价格数据」及 [prices.json](site/prices.json)。只收录部分付费方案。
 
+## 按周或按月试算 Token 单价
+
+打开 [Token 单价对比](https://mengmengjiang1999.github.io/ai-cost-compass/?view=tokens)，拖动 0–100% 的用量滑块，查看各档可用的 Token 数、每百万 Token 分摊成本、用满单价和同量直购 API 费。首页「订阅套餐与按量 API」也可单独试算。滑块只影响试算，日常任务的预算和工具费仍按主页参数计算。
+
+- [每周持续使用](https://mengmengjiang1999.github.io/ai-cost-compass/?view=tokens&week=1&fill=50)按 30 天均摊，周预算与费用均取月均的 7/30。按周刷新的智谱和 Z.ai 使用原始周额。OpenCode 同时有周、月上限，均摊周预算低于单周可用上限。
+- [本月只用一周](https://mengmengjiang1999.github.io/ai-cost-compass/?view=tokens&week=1&singleWeek=1)用整月费用分摊，按周上限计算可用额度。只有月额度的套餐假定可在一周内消耗。预付按月均成本计，仍需支付完整预付金额。以上均假设调用足够分散，实际还受短时限额影响。
+- 默认从当前输入输出或 DSH 实测值取比例，也可自行调整。总 Token 包括普通输入、缓存读取和输出，三个占比乘各自扣费系数再相加，即为平均每 Token 消耗。用掉的额度除以该消耗得到 Token 总量。单价只计模型费用，不含独立工具费、额外回传或 MCP。零用量时仍收订阅费。
+- [百炼扣费规则](https://help.aliyun.com/zh/model-studio/token-plan-usage-quota)按模型和 Token 类型区分 Credits。填写同一批纯模型调用的总 Token 和实耗 Credits 后，按该样本比例估算各档单价。更换用法或模型请重新采样。未指定模型的账单样本不显示同模型 API 价。复制对比链接会包含所填的样本数字。
+
 ## 同系列升级与跨厂商对比
 
 从[全部套餐](https://mengmengjiang1999.github.io/ai-cost-compass/?view=plans)选择厂商，或点主页「比较同系列档位」。默认比较相邻档位的周期差价和额度倍率。勾选多档后点「只看已选」，改用首个勾选项作为基准。可以跨厂商保留选择并复制对比链接。
