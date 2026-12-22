@@ -571,3 +571,12 @@ test('新增套餐和 API 价格表校验，拒绝不完整的档位',()=>{
  assert.deepEqual(parse('cteam','Standard seat $20 Per seat / month if billed annually. $25 if billed monthly. Premium seat $100 Per seat / month if billed annually. $125 if billed monthly.'),[[25,20],[125,100]])
  assert.deepEqual(parse('crate','Credits per 1M tokens Input Tokens Cached input tokens Output Tokens GPT-6 Luna 2.5 credits 0.25 credits 12.5 credits',[{name:'GPT-6 Luna'}]),[[2.5,.25,12.5]])
 })
+
+test('Google 美区横表和 Claude 历史模型表按明确的型号与列名定位',()=>{
+ const g='Free $0/mo Google AI Plus $4.99/mo Google AI Pro $19.99/mo Google AI Ultra 5x $99.99/mo Google AI Ultra 20x $199.99/mo'
+ assert.deepEqual(parse('google',g),[[0],[4.99],[19.99],[99.99],[199.99]])
+ assert.throws(()=>parse('google',g.replace('20x','30x')))
+ const row=(name,n)=>name+' 5.5 Prompt caching Read $0.20 / MTok Write $5 / MTok Input $'+n+' / MTok Output $20 / MTok '
+ const data='Opus 5.5 pricing note. Prompt caching pricing reflects 5-minute TTL. '+row('Haiku',1)+row('Opus',4)+row('Sonnet',2)
+ assert.deepEqual(parse('anth',data),[[1,20,.2],[2,20,.2],[4,20,.2]])
+})

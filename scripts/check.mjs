@@ -25,6 +25,10 @@ export function parse(id,html,items) {
   switch(id){
     case 'google': {
       const table=compactText(html)
+      if(table.includes('GoogleAIUltra5x$')){
+        const fees=match(table,/Free\$0\/moGoogleAIPlus\$([\d.]+)\/moGoogleAIPro\$([\d.]+)\/moGoogleAIUltra5x\$([\d.]+)\/moGoogleAIUltra20x\$([\d.]+)\/mo/)
+        return [[0],...fees.map(n=>[n])]
+      }
       match(table,/Free.{0,100}\$0\/monthwithaGoogleAccount/)
       const plus=match(table,/GoogleAIPlus[^$]{1,120}\$([\d.]+)\/month/)
       const pro=match(table,/GoogleAIPro[^$]{1,120}\$([\d.]+)\/month/)
@@ -186,7 +190,7 @@ export function parse(id,html,items) {
       ...['Max','Ultra'].map(n=>match(t,new RegExp(n+' [^$]{0,65}\\$([\\d.]+) Per month')))
     ]
     case 'anth': return ['Haiku','Sonnet','Opus'].map(name=>{
-      const section=t.split(name+' 5.5 ').find(x=>/Prompt caching/.test(x.slice(0,160)))?.slice(0,460)||''
+      const section=t.split(name+' 5.5 ').slice(1).map(x=>x.split(/(?:Haiku|Sonnet|Opus|Fable) \d/)[0]).find(x=>/Prompt caching (?:Prompts ≤ 100K tokens )?Read \$[\d.]+ \/ MTok/.test(x.slice(0,190)))?.slice(0,460)||''
       const [r,i,o]=match(section,/Read \$([\d.]+) \/ MTok.{1,140}?Input (?:Prompts ≤ 100K tokens )?\$([\d.]+) \/ MTok.{0,75}?Output (?:Prompts ≤ 100K tokens )?\$([\d.]+) \/ MTok/)
       return [i,o,r]
     })
