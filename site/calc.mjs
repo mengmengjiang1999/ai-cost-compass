@@ -8,6 +8,8 @@ export const scenes = {
   dsh:{label:'DSH 会话', months:0}
 }
 export const limits = {
+  entry:[0,2],split:[0,1],fromDirect:[0,1],rawTotal:[0,3e12],rawHit:[0,100],rawOut:[0,100],
+  rawInput:[0,1e12],rawCached:[0,1e12],rawOutput:[0,1e12],
   fill:[0,100],week:[0,1],singleWeek:[0,1],customMix:[0,1],outPct:[0,100],hitPct:[0,100],sampleCredits:[0,1e9],sampleTokens:[0,1e12],
   prepay:[0,1], actualTasks:[0,1e8], glmPeak:[0,100], mcp:[0,1e8], promo:[0,1], cop:[0,1e8], kiro:[0,1e8], atp:[0,1e8], afp:[0,1e8],
   night:[0,100], misses:[0,1e12], hits:[0,1e12], generated:[0,1e12],
@@ -24,6 +26,8 @@ export function preset(scene) {
   return {scene,...values}
 }
 export const defaults = {...preset('code'),
+  entry:0,split:0,fromDirect:0,rawTotal:1000000,rawHit:40,rawOut:10,
+  rawInput:540000,rawCached:360000,rawOutput:100000,
   fill:50,week:0,singleWeek:0,customMix:0,outPct:10,hitPct:40,sampleCredits:0,sampleTokens:0,
   prepay:0, actualTasks:0, glmPeak:40, mcp:0, promo:0, cop:0, kiro:0, atp:0, afp:0,
   night:0, compareApi:'mi1', comparePlan:'miplan0', misses:1000000, hits:99000000, generated:250000, localCalls:0, replyTokens:0,
@@ -39,7 +43,7 @@ export function readParams(search) {
   if(Object.hasOwn(scenes,scene)) Object.assign(state,preset(scene))
   for(const [k,[min,max]] of Object.entries(limits)){
     const n = Number(params.get(k))
-    if(params.get(k)?.trim() && n>=min && n<=max) state[k] = ['rate','perThousand','outPct','hitPct','sampleCredits'].includes(k)?Math.round(n*100)/100:Math.round(n)
+    if(params.get(k)?.trim() && n>=min && n<=max) state[k] = ['rate','perThousand','outPct','hitPct','sampleCredits','rawHit','rawOut','cache','fill'].includes(k)?Math.round(n*100)/100:Math.round(n)
   }
   // Links saved before token mode was added used only per-page pricing.
   if(scene==='ocr'&&!params.has('flow')&&params.has('prior')) state.flow=0
@@ -49,9 +53,37 @@ export function readParams(search) {
   }
   if(params.get('currency')==='USD') state.currency='USD'
   if(['1','3','6','12'].includes(params.get('months'))) state.months=Number(params.get('months'))
+  if(state.entry&&params.get('months')==='0')state.months=0
   return state
 }
+export function directUsage(s){
+  if(s.split)return {input:s.rawInput+s.rawCached,cached:s.rawCached,output:s.rawOutput}
+  const output=Math.round(s.rawTotal*s.rawOut/100)
+  const input=s.rawTotal-output
+  return {input,cached:Math.round(input*s.rawHit/100),output}
+}
+
+// One batch or one month. Cache reads are a subset of input.
+export function habitUsage(s){
+  const u=usage({...s,entry:0,months:s.months?1:0})
+  if(s.scene==='ocr'){
+    return {input:u.pages*s.scanIn+u.reads*s.readIn,output:u.pages*s.scanOut+u.reads*s.readOut,
+      cached:(u.pages*s.scanIn*s.scanCache+u.reads*s.readIn*s.readCache)/100}
+  }
+  return {input:u.input,output:u.output,cached:u.cached??u.input*s.cache/100}
+}
+export function directFields({input,cached,output}){
+  const total=input+output
+  const percent=(part,whole)=>whole?Math.round(part/whole*10000)/100:0
+  return {rawTotal:Math.round(total),rawHit:percent(cached,input),rawOut:percent(output,total),
+    rawInput:Math.round(input)-Math.round(cached),rawCached:Math.round(cached),rawOutput:Math.round(output)}
+}
 export function usage(s) {
+  if(s.entry===1){
+    const {input,cached,output}=directUsage(s)
+    const n=s.months||1
+    return {input:input*n,cached:cached*n,output:output*n}
+  }
   if(s.scene==='ocr'){
     const days=s.months?s.days:1
     const files=s.byTotal?0:s.files*days
@@ -67,7 +99,7 @@ export function usage(s) {
   }
   const daily=s.asks*s.calls
   const monthly=daily*s.days
-  const calls=monthly*s.months
+  const calls=monthly*(s.months||1)
   const windows=[Math.ceil(daily*Math.min(1,5/s.hours)),daily*Math.min(7,s.days),monthly]
   return {windows,calls, input:calls*s.input, output:calls*s.output}
 }
@@ -127,6 +159,8 @@ export function estimate(s,items,tools=[]) {
 }
 
 function baseEstimate(s,items,extra) {
+  // Aggregate measurements have no request or short-window history.
+  if(s.entry===1)s={...s,scene:'dsh'}
   const u=usage(s)
   if(s.scene==='ocr'&&s.flow)return pairs(s,items,u)
   return items.map(item=>{
@@ -139,14 +173,14 @@ function baseEstimate(s,items,extra) {
 }
 
 export function compareCosts(s,rows){
-  if(s.scene!=='code'&&s.scene!=='dsh')return null
+  if(s.entry!==1&&s.scene!=='code'&&s.scene!=='dsh')return null
   const pick=(kind,id)=>rows.find(x=>x.kind===kind&&x.id===id)||rows.find(x=>x.kind===kind)
   const api=pick('api',s.compareApi)
   const plan=rows.find(x=>x.kind==='sub'&&x.id===s.comparePlan)||pick('sub','miplan0')
   if(!plan||!api)return null
   const {capacity,quota}=plan
   // The daily prompt count changes. Explicit monthly tool counts stay fixed.
-  const pricePerUnit=api.original*exchange(api,s)/(s.scene==='code'?s.asks:1)
+  const pricePerUnit=api.original*exchange(api,s)/(s.scene==='code'&&s.entry!==1?s.asks:1)
   const gap=plan.original*exchange(plan,s)-api.extraCost
   const parity=gap<=0?0:pricePerUnit>0?gap/pricePerUnit:null
   const matched=api.id===plan.model

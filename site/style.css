@@ -452,14 +452,12 @@ dialog:has(#guideList){width:min(1130px,96vw);max-height:92vh}
 
 /* Token Plan usage and blended cost */
 .singleWeek{justify-content:flex-start;margin-top:5px;font-size:12px;gap:5px;accent-color:var(--blue)}
-#tokenPanel,#guideUsage{background:#f4f7ff;border:1px solid #dfe7fc;border-radius:12px;padding:14px 16px;margin:14px 0;color:var(--text);font-size:13px}
-#tokenPanel .heading{margin-bottom:10px}
-#tokenPanel .heading strong{font-size:15px;color:var(--ink)}
+#guideUsage{background:#f4f7ff;border:1px solid #dfe7fc;border-radius:12px;padding:14px 16px;margin:14px 0;color:var(--text);font-size:13px}
 #allTokens,#tokenMode,.mixFields button,.tokenControls a{color:var(--blue);font-weight:550}
 .tokenSlide,.tokenPeriod,.tokenQuick,.mixFields{display:flex;align-items:center;gap:12px}
 .tokenPeriod,.tokenQuick{gap:3px}
 .tokenSlide label{gap:6px;white-space:nowrap}
-.tokenSlide label b{color:var(--blue);width:38px}
+.tokenSlide label b{color:var(--blue);width:64px}
 .tokenPeriod{padding:3px;border-radius:9px;background:#e6edff}
 .tokenSlide button{padding:4px 9px;color:#415272;font-size:12px;border-radius:6px;white-space:nowrap}
 .tokenSlide button[aria-pressed=true],.tokenSlide button:hover{color:var(--blue);background:white;box-shadow:0 1px 4px #1e327118;font-weight:650}
@@ -474,11 +472,7 @@ dialog:has(#guideList){width:min(1130px,96vw);max-height:92vh}
 .sample input{width:108px}
 .tokenControls small{font-size:12px}
 .tokenBasis{border-top:1px solid #dde6fb;padding-top:10px;margin-top:12px;font-weight:550}
-.tokenStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(106px,1fr));margin:9px 0 6px;gap:5px;text-align:center}
-.tokenStats div{border-radius:8px;background:white;padding:7px 2px;font-size:12px;color:#566682}
-.tokenStats strong{display:block;font-size:16px;color:var(--ink);overflow-wrap:anywhere}
-.tokenStats div:nth-child(2){background:#e2f5ef}
-.tokenStats div:nth-child(2) strong,.tokenLineRow strong,.tokenLine strong{color:#087860}
+.tokenLineRow strong,.tokenLine strong{color:#087860}
 .tokenLine{font-size:12px;background:#f4f7ff;padding:5px;border-radius:7px;margin-top:6px}
 .tokenLineRow{display:grid;grid-template-columns:1.45fr 1fr .85fr .85fr;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:10px 12px;color:var(--ink);overflow-wrap:anywhere;font-size:14px}
 .tokenLineRow>div:not(:first-child){text-align:right}
@@ -509,8 +503,7 @@ dialog:has(#guideList){width:min(1130px,96vw);max-height:92vh}
  .tokenSlide{justify-content:space-between}
  .tokenSlide input[type=range]{flex-basis:100%}
  .tokenQuick{width:100%;justify-content:space-between}
- #tokenPanel,#guideUsage{padding:10px}
- .tokenStats{grid-template-columns:1fr 1fr}
+ #guideUsage{padding:10px}
  .tokenLineRow{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 2px;font-size:13px}
  .tokenLineRow>div:first-child{grid-column:1/-1}
  .tokenLineRow>div:nth-child(2){text-align:left}
@@ -527,3 +520,65 @@ dialog:has(#guideList){width:min(1130px,96vw);max-height:92vh}
  nav{height:auto;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:6px;font-size:12px;padding:5px 0}
  nav .active:after{bottom:-2px}
 }
+
+/* Workload source and equivalent API invoice */
+.hero{height:144px}
+#entry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:24px}
+#entry button{border:1px solid #dae3f4;border-radius:13px;text-align:left;padding:14px 18px 14px 47px;background:white;position:relative;line-height:1.6}
+#entry button:before{content:"";position:absolute;top:19px;left:18px;width:15px;height:15px;border:1px solid #bdcce6;border-radius:50%;box-sizing:border-box}
+#entry button[aria-pressed=true]:before{border:4px solid var(--blue)}
+#entry button[aria-pressed=true]{background:#f6f9ff;border-color:#5682ff;color:#2452d8;box-shadow:0 2px 8px #315ef610}
+#entry b{font-size:16px}
+#entry small{display:block;color:#60718a;font-size:12px}
+#directMode{display:flex;background:#f3f5fa;border-radius:9px;padding:4px}
+#directMode button{flex:1;padding:6px 0;color:var(--muted);font-size:13px}
+#directMode button[aria-pressed=true]{background:white;color:var(--blue);border-radius:6px;box-shadow:0 1px 4px #0c1b4220}
+#manual input[type=number]{width:53%}
+#habitNote,#manualTip{margin-top:10px}
+#useEstimate,#usePlan{font-size:13px;color:var(--blue);font-weight:550}
+#usePlan{margin:10px 0 12px}
+#habitCache{margin-top:16px;font-size:13px}
+#habitCache input[type=number]{width:75px;background:#f5f7fc;border:1px solid var(--line);padding:5px 8px;border-radius:6px;text-align:right}
+#timeParams,#manual,#reversePeak{margin-bottom:14px}
+#tokenControls{background:#f4f7ff;border:1px solid #dfe7fc;padding:12px 14px;border-radius:12px;font-size:13px}
+#tokenResult .tokenBasis{border:0;margin:6px 0 10px;font-size:13px}
+.rawQuote,.rawParts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rawQuote>div,.rawParts>div{display:flex;flex-direction:column;text-align:left;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.rawQuote>div{background:#f6f8fc;border-radius:12px;padding:14px;color:#485b78}
+.rawQuote>div:first-child{background:#e5f6f2;color:#076550}
+.rawQuote strong{font-size:clamp(18px,1.65vw,26px);color:var(--ink);line-height:1.45;margin:4px 0}
+.rawQuote>div:first-child strong{color:#07775d}
+.rawQuote small,.rawParts small{font-size:12px}
+.rawDecision{margin:12px 0;color:#244ebc;font-weight:600}
+.rawParts{padding:12px 0;border-block:1px solid var(--line);margin-bottom:10px}
+.rawParts b{font-size:15px}
+.rawParts span,.rawParts small{color:var(--muted)}
+#reverse .tierSources{font-size:12px;color:var(--muted)}
+#reverse a{color:var(--blue)}
+#apiHeading{font-size:14px}
+@media(max-width:900px){
+ #entry button{padding:11px 14px 11px 34px}
+ #entry button:before{left:10px;top:15px}
+ #entry b{font-size:14px}
+ .rawQuote>div{padding:10px}
+}
+@media(max-width:660px){
+ .hero{height:128px}
+ #entry{gap:5px;margin-bottom:12px}
+ #entry small,#entry button:before{display:none}
+ #entry button{padding:10px 0;text-align:center;border-radius:9px}
+ #entry b{font-size:12px}
+ #entry button[aria-pressed=true]{background:var(--blue);color:white}
+ .rawQuote,.rawParts{gap:5px}
+ .rawQuote>div{font-size:12px;padding:7px}
+ .rawQuote>div:first-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:10px 12px}
+ .rawQuote>div:first-child strong{grid-column:2;grid-row:1/3;text-align:right;font-size:22px}
+ .rawQuote{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rawParts b{font-size:12px}
+ #reverse h2,#apiHeading{font-size:13px}
+ #allTokens{font-size:12px}
+ #reverse .duel-sides{grid-template-columns:minmax(0,1fr)}
+ #reverse .duel-side select{font-size:14px}
+ #tokenControls{padding:9px}
+}
+@media(max-width:365px){#entry b{font-size:11px}}

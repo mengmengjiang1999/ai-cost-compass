@@ -18,7 +18,7 @@ export function businessBill(db,standard,premium,annual,spend,active){
   return {fee,pool,...combinedBill(fee,spend*period,pool,active)}
 }
 export function ocrSpend(db,s){
-  if(s.scene!=='ocr'||!s.flow)return null
+  if(s.entry||s.scene!=='ocr'||!s.flow)return null
   const rows=estimate({...s,currency:'USD'},db.items)
   if(rows.length!==1)return null
   const {scan,read,extraCost}=rows[0]

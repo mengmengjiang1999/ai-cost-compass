@@ -399,3 +399,79 @@ test('分享参数保留周月模式、小数比例和样本，越界输入回�
  assert.equal(readParams('?fill=-1&week=5').fill,defaults.fill)
  assert.equal(readParams('?fill=0').fill,0)
 })
+
+import {directFields,directUsage,habitUsage} from '../site/calc.mjs'
+import {reverseQuote} from '../site/token-plan.mjs'
+test('手填总量以输入为命中率分母，使用习惯仅作标注',()=>{
+ const s={...defaults,entry:1,rawTotal:1e6,rawHit:50,rawOut:20}
+ const u={input:800000,cached:400000,output:200000}
+ for(const scene of ['code','chat','write','agent','ocr','dsh']){
+   const state={...s,scene}
+   assert.deepEqual(usage(state),u)
+   const rows=estimate(state,db.items)
+   const api=rows.find(x=>x.id==='mi1')
+   assert.equal(api.cached,400000)
+   assert.ok(!rows.some(x=>x.type==='calls'))
+   assert.equal(compareCosts(state,rows).api.id,api.id)
+   assert.ok(tierRows(db,state,'ds0').every(x=>Number.isFinite(x.cost)))
+ }
+ const fields=directFields(u)
+ assert.equal(fields.rawInput,400000)
+ assert.deepEqual(directUsage({...fields,split:1}),u)
+ assert.deepEqual(usage({...s,months:3}),{input:2400000,cached:1200000,output:600000})
+ assert.deepEqual(directUsage({...s,rawTotal:0}),{input:0,cached:0,output:0})
+})
+test('按习惯带入单月明细，包括两步 PDF 和会话实测比例',()=>{
+ const code=habitUsage({...defaults,months:12})
+ assert.equal(code.input,defaults.asks*defaults.calls*defaults.days*defaults.input)
+ near(code.cached,code.input*defaults.cache/100)
+ const pdf={...defaults,...preset('ocr'),totalPages:100,ratio:50,scanCache:10,readCache:40}
+ const u=habitUsage(pdf)
+ assert.equal(u.input,50*pdf.scanIn+100*pdf.readIn)
+ assert.equal(u.cached,5*pdf.scanIn+40*pdf.readIn)
+ near(mix(pdf).hit,u.cached/u.input)
+ const session={...defaults,...preset('dsh'),hits:996,misses:4,generated:200}
+ assert.deepEqual(habitUsage(session),{input:1000,cached:996,output:200})
+})
+test('套餐换算按相同 Token 比较所有 API，忽略独立工具费与周期倍数',()=>{
+ const s={...defaults,entry:2,customMix:1,outPct:20,hitPct:50,fill:50,months:12,searches:500,localCalls:100,replyTokens:999}
+ const x=reverseQuote(s,items)
+ const half=x.row.q.total/2
+ near(x.result.tokens,half/(.4*100+.4*2+.2*200))
+ for(const api of x.list){
+   near(api.input+api.output,x.result.tokens)
+   if(api.rates[2]!==null)near(api.cached,api.input*.5)
+   assert.ok(Number.isFinite(api.cost))
+ }
+ near(x.selected.cost,x.result.apiCost)
+ const full=reverseQuote({...s,months:1,fill:100,searches:0,localCalls:0},items)
+ near(full.selected.cost,2*x.selected.cost)
+ const zero=reverseQuote({...s,fill:0},items)
+ assert.ok(zero.list.every(x=>x.cost===0))
+ assert.ok(zero.result.fee>0)
+})
+test('按实际周额度换算，月池无周额时分摊，百炼等到账单再估价',()=>{
+ const s={...defaults,entry:2,week:1,fill:50}
+ for(const id of ['big0','zplan0','go0','miplan0']){
+   const {row,result}=reverseQuote({...s,comparePlan:id},items)
+   near(result.budget,row.q.caps[1]??row.q.total*7/30)
+   near(result.used,result.budget/2)
+ }
+ const atp={...s,comparePlan:'atp0',compareApi:'qw2'}
+ assert.equal(reverseQuote(atp,items).list.length,0)
+ const sample=reverseQuote({...atp,sampleTokens:1e6,sampleCredits:250},items)
+ near(sample.result.tokens,sample.result.used*4000)
+ assert.equal(sample.selected.id,'qw2')
+ assert.ok(sample.selected.cost>0)
+})
+test('保留使用习惯、手填用量和按比例反算的分享参数',()=>{
+ const s=readParams('?scene=write&entry=2&fromDirect=1&rawHit=99.6&rawOut=5.5&week=1&fill=32.57&months=0')
+ assert.equal(s.scene,'write')
+ assert.equal(s.months,0)
+ assert.equal(s.fill,32.57)
+ near(mix(s).hit,.996)
+ near(mix(s).out,.055)
+ const raw=readParams('?scene=ocr&entry=1&split=1&rawInput=30&rawCached=50&rawOutput=20')
+ assert.deepEqual(usage(raw),{input:80,cached:50,output:20})
+ assert.equal(readParams('?entry=99').entry,0)
+})

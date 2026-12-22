@@ -14,8 +14,8 @@ const money=(n,c)=>(n>0&&n<.01?'＜':'')+(c==='USD'?'$':'¥')+fmt(n>0&&n<.01 ? .
 const opt=(v,t)=>`<option value="${v}">${t}</option>`
 export function tierRows(db,state,goModel,miModel=state.compareApi,glmModel=state.compareApi){
   const plans=db.items.filter(x=>x.kind!=='ocr'&&!isApi(x))
-  const monthly={...state,scene:'code',months:state.months||1}
-  if(!['code','dsh'].includes(state.scene)){
+  const monthly={...state,entry:0,scene:'code',months:state.months||1}
+  if(state.entry!==1&&!['code','dsh'].includes(state.scene)){
     for(const key of ['searches','fetches','zsearch','localCalls','customCalls'])monthly[key]=0
   }
   // Keep a common workload while allowing each family its own model.
@@ -27,10 +27,10 @@ export function tierRows(db,state,goModel,miModel=state.compareApi,glmModel=stat
       ...compute(plans.filter(x=>x.kind==='go'),goModel)]
   }
   const calculated=new Map(simulate(monthly).map(x=>[x.id,x]))
-  const session=state.scene==='dsh'?new Map(simulate({...state,months:monthly.months}).map(x=>[x.id,x])):null
+  const session=state.entry===1||state.scene==='dsh'?new Map(simulate({...state,months:monthly.months}).map(x=>[x.id,x])):null
   return plans.map(item=>{
     const row=session?.get(item.id)||calculated.get(item.id)
-    const available=state.scene==='code'||!!session?.has(item.id)
+    const available=state.entry!==2&&(session?session.has(item.id):state.scene==='code')
     const fx=(item.currency==='USD'?state.rate:1)/(state.currency==='USD'?state.rate:1)
     const {term,total,monthly:fee,saved}=row.bill
     return {...row,available,fx,term,basic:total*fx,monthly:fee*fx,saved:saved*fx,
@@ -85,12 +85,12 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
     const model=options.get(select.id)||s.compareApi
     if([...select.options].some(o=>o.value===model))select.value=model
   }
-  if(!initial&&options.has('fill')&&Number.isFinite(Number(options.get('fill'))))s.fill=Math.round(Math.max(0,Math.min(100,Number(options.get('fill')))))
+  if(!initial&&options.has('fill')&&Number.isFinite(Number(options.get('fill'))))s.fill=Math.round(100*Math.max(0,Math.min(100,Number(options.get('fill')))))/100
   term.value=s.months
   $('#termCurrency').value=s.currency
   $('#usePrepay').checked=!!s.prepay
   const fields={actualTasks:'每月任务数',...meters}
-  if(s.scene==='code')Object.assign(fields,{asks:'每天提问',days:'每月使用天数',hours:'每天使用小时数',glmPeak:'智谱高峰 %',mcp:'智谱 MCP 次数',night:'小米夜间 %'})
+  if(!s.entry&&s.scene==='code')Object.assign(fields,{asks:'每天提问',days:'每月使用天数',hours:'每天使用小时数',glmPeak:'智谱高峰 %',mcp:'智谱 MCP 次数',night:'小米夜间 %'})
   $('#tierFields').innerHTML=Object.entries(fields).map(([id,name])=>{
     const [min,max]=limits[id]
     return `<label>${name}<input type="number" min="${min}" max="${max}" data-param="${id}" value="${s[id]}"></label>`
@@ -119,7 +119,7 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
     $('#comparePicked').disabled=!selected.size
     $('#comparePicked').textContent=only?'返回全部':'只看已选 ('+selected.size+')'
     $('#clearPicked').hidden=compact||!selected.size
-    $('#loadSummary').textContent=(s.scene==='code'?`每天 ${s.asks} 问 · 每月 ${s.days} 天 · 每问 ${s.calls} 次调用`:s.scene==='dsh'?'沿用 DSH 会话总量，窗口限制需核对':'仅比较订阅价格与标称额度')+' · 调整用量与实测值'
+    $('#loadSummary').textContent=(s.entry===1?'沿用手填 Token，窗口限制需核对':s.entry===2?'各档分别按所选比例试算':s.scene==='code'?`每天 ${s.asks} 问 · 每月 ${s.days} 天 · 每问 ${s.calls} 次调用`:s.scene==='dsh'?'沿用 DSH 会话总量，窗口限制需核对':'仅比较订阅价格与标称额度')+' · 调整用量与实测值'
     $('#guideTip').textContent=(only?'以第一个勾选的套餐为基准，差价按整个周期计算。':'勾选不同厂商或档位可放在一起比较。差价默认与同系列上一档比较。')+' 1 美元 ≈ '+s.rate+' 元。'
     if(compact)$('#guideTip').textContent='单价按每百万 Token 计算，仅含模型用量。API 按同模型直购价，未列缓存价按普通输入算。1 美元 ≈ '+s.rate+' 元。'
     const groups=compact?['miplan','atp','big','zplan','go']:only?['picked']:order.filter(id=>visible.some(x=>family(x)===id))
@@ -162,8 +162,8 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
         const terms=x.type==='credit'&&x.term===12?quantity(q.total*12,'Credits')+' / 年':q.terms
         const amount=x.used===undefined||!x.available?'':quantity(x.used,unit(x))+' / 月'
         const taskFee=s.actualTasks?'按 '+s.actualTasks+' 项/月分摊 '+cash(x.monthly/s.actualTasks)+' / 项':
-          x.fits&&s.scene==='code'?'当前每问分摊 '+cash(x.monthly/(s.asks*s.days)):''
-        const capacity=x.available&&s.scene==='code'&&x.capacity!==null?' · 约 '+fmt(Math.floor(x.capacity+1e-9))+' 问/天':''
+          x.fits&&!s.entry&&s.scene==='code'?'当前每问分摊 '+cash(x.monthly/(s.asks*s.days)):''
+        const capacity=x.available&&!s.entry&&s.scene==='code'&&x.capacity!==null?' · 约 '+fmt(Math.floor(x.capacity+1e-9))+' 问/天':''
         return `<div class="guideRow tierRow" data-id="${x.id}">
           <div class="tierName"><label><input type="checkbox" data-pick="${x.id}" ${selected.has(x.id)?'checked':''}>${only?logo(x):''}${x.name}</label>
             <small>${terms}</small>
@@ -204,6 +204,7 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
     const base={...defaults,...preset(s.scene)}
     const params=new URLSearchParams({scene:s.scene})
     for(const [k,value] of Object.entries(s)){
+      if(k.startsWith('raw')&&!(s.entry===1||s.entry===2&&s.fromDirect))continue
       if(s.scene!=='dsh'&&['misses','hits','generated'].includes(k))continue
       if(k!=='scene'&&value!==base[k])params.set(k,value)
     }

@@ -13,11 +13,27 @@
   <div class="end"><button id="stamp">正在读取价格</button><a id="github" href="https://github.com/mengmengjiang1999/ai-cost-compass" target="_blank" rel="noopener" aria-label="GitHub 源码"></a></div>
 </div></header>
 <main class="wrap">
-  <div class="hero"><div><h1>AI 使用成本计算器</h1><p>按使用习惯比较订阅套餐、API 和 PDF 识别费用。</p></div></div>
+  <div class="hero"><div><h1>AI 使用成本计算器</h1><p>从使用习惯、Token 账单或套餐额度，算出同等用量的 API 费用。</p></div></div>
+  <div id="entry" aria-label="选择用量来源">
+    <button data-entry="0"><b>按使用习惯估算</b><small>从任务频率估算 Token 和缓存</small></button>
+    <button data-entry="1"><b>直接填 Token</b><small>输入总量或账单明细</small></button>
+    <button data-entry="2"><b>套餐换算 API</b><small>拖动已用额度，查看裸 API 总价</small></button>
+  </div>
   <div class="layout">
     <aside class="card">
       <div class="heading"><h2 id="usageTitle">使用偏好</h2><button id="reset">重置</button></div>
-      <h3>使用场景</h3><div id="scenes" class="grid"></div>
+      <h3>使用习惯</h3><div id="scenes" class="grid"></div>
+      <p class="tip" id="habitNote"></p>
+      <div id="manual" hidden>
+        <h3 id="directTitle"></h3>
+        <div id="directMode"><button data-split="0">按总量</button><button data-split="1">按明细</button></div>
+        <div id="rawFields" class="ocr-fields"></div>
+        <div id="splitFields" class="ocr-fields"></div>
+        <button id="useEstimate">带入当前习惯估算值</button>
+        <p id="manualTip" class="tip"></p>
+      </div>
+      <div id="habitCache"></div>
+      <div id="timeParams"></div><div id="reversePeak" class="ocr-fields" hidden></div>
       <div id="sliders"></div>
       <div id="ocrPanel" hidden>
         <h3>计费方式</h3>
@@ -51,6 +67,15 @@
       <select aria-label="统计周期" id="months"><option id="once" value="0" hidden>本批任务</option><option value="1">每月</option><option value="3">每季度</option><option value="6">半年</option><option value="12">每年</option></select>
       <select aria-label="货币" id="currency"><option value="CNY">¥ CNY</option><option value="USD">$ USD</option></select>
       <button id="share" title="复制当前参数链接" aria-label="复制当前参数链接"></button></div></div>
+      <section id="reverse" class="card duel" hidden>
+        <div class="heading"><h2>已用额度值多少 API 费用？</h2><button id="allTokens">各档对比 →</button></div>
+        <div class="duel-sides">
+          <div class="duel-side"><label for="usedPlan">我的套餐</label><select id="usedPlan"></select></div>
+          <div class="duel-side"><label for="usedModel">使用模型</label><select id="usedModel"></select></div>
+        </div>
+        <div id="tokenControls"></div>
+        <div id="tokenResult" aria-live="polite"></div>
+      </section>
       <div id="pipeline" hidden>
         <div class="steps">
           <div class="card stage" id="scanStage"></div>
@@ -79,11 +104,7 @@
         <div id="glmParams"></div>
         <div id="verdict" aria-live="polite"></div>
         <div id="quotas"></div>
-        <div id="tokenPanel" hidden>
-          <div class="heading"><strong>Token 单价试算</strong><button id="allTokens">各档单价对比 →</button></div>
-          <div id="tokenControls"></div>
-          <div id="tokenResult" aria-live="polite"></div>
-        </div>
+        <button id="usePlan" hidden>按这个套餐的已用额度换算裸 API →</button>
         <div id="economics"></div>
         <div class="guideLinks"><button id="series">比较同系列档位 →</button><button id="openGuide">全部套餐对比 →</button></div>
         <details id="compareDetail">
@@ -92,7 +113,7 @@
         </details>
       </section>
       <div class="card board">
-        <div class="heading filters"><div id="tabs"></div><strong id="pairCount" hidden></strong>
+        <div class="heading filters"><strong id="apiHeading" hidden></strong><div id="tabs"></div><strong id="pairCount" hidden></strong>
         <select aria-label="排序方式" id="sort"><option value="up">费用从低到高</option><option value="down">费用从高到低</option></select></div>
         <div class="tablehead"><span>方案名称</span><span>计费方式</span><span>费用对比</span><span id="costhead">预估月费</span></div>
         <div class="pairHeader" hidden><span>① 视觉转写</span><span>② 文本提取</span><span>合计费用</span></div>
