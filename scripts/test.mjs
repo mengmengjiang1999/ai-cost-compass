@@ -13,7 +13,7 @@ test('完整目录、可用价格和来源',()=>{
    assert.ok([1,2,3,4].includes(x.prices.length))
    validate([x],[x.prices.concat(x.offpeak||[])])
    const cost=price(x,x.kind==='ocr'?{...preset('ocr'),flow:0,prior:1000}:{}).cost
-   assert.ok(x.id==='free0'?cost===0:cost>0)
+   assert.ok(['free0','google0'].includes(x.id)?cost===0:cost>0)
  }
 })
 test('峰谷分摊、缓存和汇率',()=>{
@@ -57,7 +57,7 @@ const vision=items.find(x=>x.source==='vision')
 const bill=params=>price(vision,{...pdf,...params})
 test('识别任务和文本方案互斥，单批不乘天数，分享参数还原',()=>{
  assert.equal(estimate(pdf,items).length,4)
- assert.equal(estimate(defaults,items).length,67)
+ assert.equal(estimate(defaults,items).length,79)
  assert.deepEqual(readParams(new URLSearchParams(pdf)),pdf)
  assert.equal(readParams('?scene=ocr&months=1').months,1)
  assert.equal(readParams('?scene=agent&months=0').months,1)
@@ -91,8 +91,8 @@ test('直接输入剩余页数不重复计算 PDF 份数',()=>{
 })
 test('视觉转写和提取分别付费，可同模型、多模型或只提取',()=>{
  const s=readParams('?scene=ocr&totalPages=1000&rate=7')
- assert.equal(estimate(s,items).length,15*16)
- assert.equal(estimate({...s,same:1},items).length,15)
+ assert.equal(estimate(s,items).length,20*21)
+ assert.equal(estimate({...s,same:1},items).length,20)
  const [row]=estimate({...s,scanModel:'mi1',readModel:'glm1'},items)
  assert.equal(row.scan.cost,2.7)
  assert.ok(Math.abs(row.read.cost-1.47)<1e-8)
@@ -112,7 +112,7 @@ test('DSH 缓存总量保持精度，工具回传与独立费用不重复计算'
  assert.equal(cost({zsearch:100,searches:1000,fetches:1000,customCalls:500}).fee,25)
  assert.equal(cost({searches:1000,months:3}).fee,15)
  assert.equal(cost({}).cached,99000000)
- assert.equal(estimate(s,items).length,28)
+ assert.equal(estimate(s,items).length,33)
  const scan=readParams('?scene=ocr&searches=1000')
  assert.equal(estimate(scan,items,tools)[0].fee,5)
 })
@@ -189,8 +189,8 @@ test('小米月包自动检查同时验证四档价格、额度与倍率',()=>{
 import {effective,allowance,flashSale} from '../site/subscriptions.mjs'
 test('订阅统一分类，动态限额不冒充已覆盖的 API 用量',()=>{
  const all=estimate(defaults,items)
- assert.equal(all.filter(x=>x.kind==='sub').length,51)
- assert.equal(all.filter(x=>x.kind==='api').length,16)
+ assert.equal(all.filter(x=>x.kind==='sub').length,58)
+ assert.equal(all.filter(x=>x.kind==='api').length,21)
  assert.equal(compare({comparePlan:'opro1'}).plan.uncertain,true)
  assert.equal(compare({comparePlan:'kim3'}).capacity,null)
  assert.ok(estimate({...defaults,...preset('chat')},items).every(x=>['api','dynamic'].includes(x.type||x.kind)))
@@ -304,7 +304,7 @@ test('同一用量比较每个档位，价格换算、工具费、超额与 API 
  const state={...defaults,asks:45,searches:1000,months:12,prepay:1}
  const rows=tierRows(db,state,'mi1')
  const find=id=>rows.find(x=>x.id===id)
- assert.equal(rows.length,51)
+ assert.equal(rows.length,58)
  assert.equal(find('miplan0').fits,false)
  assert.equal(find('miplan1').fits,true)
  assert.equal(find('free0').fits,false)
@@ -474,4 +474,100 @@ test('保留使用习惯、手填用量和按比例反算的分享参数',()=>{
  const raw=readParams('?scene=ocr&entry=1&split=1&rawInput=30&rawCached=50&rawOutput=20')
  assert.deepEqual(usage(raw),{input:80,cached:50,output:20})
  assert.equal(readParams('?entry=99').entry,0)
+})
+
+import {profile,tasks,changeLevel} from '../site/workloads.mjs'
+import {sameLoad,setSample,sourceModels,isPlan} from '../site/equivalent.mjs'
+test('按任务强度递增，支持小数缓存、分步 OCR 和按小时开发',()=>{
+ for(const key of Object.keys(tasks)){
+   const amounts=[1,2,3].map(level=>{
+     const state=readParams('?scene='+key+'&pace='+level)
+     const {input,output,cached}=habitUsage(state)
+     assert.ok(cached>=0&&cached<=input)
+     return input+output
+   })
+   assert.ok(amounts[0]<amounts[1]&&amounts[1]<amounts[2],key)
+ }
+ const state=readParams('?scene=code&pace=3&hours=4&cache=87.65')
+ assert.equal(state.cache,87.65)
+ assert.equal(usage(state).calls,4*state.days*profile('code',3).calls)
+ assert.equal(changeLevel(state,1).asks,4)
+ assert.equal(readParams('?scene=ocr&pace=2').readCache,15)
+ assert.equal(readParams('?scene=code&asks=13&calls=4').asks,13)
+})
+const cross=params=>{
+ const s={...defaults,entry:2,...params}
+ const q=reverseQuote(s,items,db.rates)
+ const rows=sameLoad(s,db,q)
+ return {q,rows,find:id=>rows.find(x=>x.item.id===id)}
+}
+test('同一批 Token 反代各档，保留缓存结构与原套餐已用比例',()=>{
+ for(const comparePlan of ['go0','big1','miplan2','zplan0','cop1']){
+   const {q,rows,find}=cross({comparePlan,fill:60,customMix:1,outPct:12,hitPct:93})
+   assert.equal(rows.length,58)
+   near(find(comparePlan).used,q.result.used)
+   const mi=find('miplan0')
+   near(mi.used,q.result.tokens*(.88*(.07*100+.93*2)+.12*200))
+   near(mi.used,find('miplan3').used)
+   for(const x of rows.filter(x=>x.fits))assert.ok(x.windows.every(w=>w.used<=w.cap+1e-6))
+ }
+ const {rows,find}=cross({comparePlan:'miplan3',fill:95})
+ assert.ok(!find('miplan0').fits)
+ assert.ok(!find('tx11').fits)
+ assert.ok(rows.filter(x=>x.fits).every((x,i,a)=>!i||a[i-1].monthly<=x.monthly))
+})
+test('周用量同时检查月上限与短时峰值，仅用一周不按持续四周扣减',()=>{
+ const s={comparePlan:'go0',week:1,fill:100}
+ const steady=cross(s).find('go0')
+ near(steady.windows[1].pct,100)
+ assert.equal(steady.peak.label,'月')
+ assert.equal(steady.fits,false)
+ const once=cross({...s,singleWeek:1}).find('go0')
+ assert.equal(once.fits,true)
+ near(once.windows[2].pct,50)
+ const burst=cross({...s,singleWeek:1,loadHours:2,loadDays:1}).find('go0')
+ assert.equal(burst.peak.label,'5 小时')
+ assert.equal(burst.fits,false)
+})
+test('动态档位未校准不推荐，Kimi 按月、Claude 按周倍率、Codex 付费积分分开',()=>{
+ const plain=cross({comparePlan:'plus14'})
+ assert.equal(plain.q.result.tokens,null)
+ assert.equal(plain.rows.length,0)
+ const samples=setSample('pro16:1000000:30,plus14:1000000:10','kim0',1000000,2)
+ const s=readParams(new URLSearchParams({samples,entry:2,week:1,fill:50,comparePlan:'plus14'}))
+ const {q,find}=cross(s)
+ near(q.result.tokens,5e6)
+ near(find('plus14').peak.pct,50)
+ near(find('pro16').peak.pct,150)
+ near(find('pro17').peak.pct,30)
+ near(find('pro18').peak.pct,15)
+ near(find('kim0').peak.pct,10*30/7)
+ assert.equal(find('kim1').fits,false)
+ assert.equal(find('google2').peak,undefined)
+ assert.equal(find('opro1').fits,false)
+ assert.ok(find('opro1').creditNote.includes('付费积分'))
+ assert.equal(cross({comparePlan:'kim0',samples}).q.result.tokens,25e6)
+ assert.equal(cross({comparePlan:'google2',samples:'google2:500000:5',week:1}).q.result.tokens,5e6)
+})
+test('Copilot 档位模型限制、请求均量与零用量',()=>{
+ const {find,q}=cross({altCop:'gem10',requestSize:5000})
+ assert.ok(find('cop0').q.blocked)
+ assert.ok(!find('cop1').q.blocked)
+ assert.equal(find('tx11').used,Math.ceil(q.result.tokens/5000))
+ assert.equal(cross({fill:0}).find('miplan0').used,0)
+ for(const p of items.filter(isPlan)){
+   for(const id of sourceModels(p,db.rates)){
+     const {q,find}=cross({comparePlan:p.id,compareApi:id,samples:p.id+':1000000:15',sampleCredits:100,sampleTokens:1e6})
+     assert.equal(q.model.id,id)
+     assert.ok(q.selected.cost>0&&Number.isFinite(q.selected.cost),p.id)
+     near(find(p.id).used,q.result.used)
+   }
+ }
+})
+test('新增套餐和 API 价格表校验，拒绝不完整的档位',()=>{
+ const html='Free $0/month with a Google Account Google AI Plus plan $4.99/month Google AI Pro plan $19.99/month Google AI Ultra Starting at $99.99/month $99.99/month: 5x higher usage limits vs. AI Pro $199.99/month: 20x higher usage limits vs. AI Pro'
+ assert.deepEqual(parse('google',html),[[0],[4.99],[19.99],[99.99],[199.99]])
+ assert.throws(()=>parse('google',html.replace('20x','30x')))
+ assert.deepEqual(parse('cteam','Standard seat $20 Per seat / month if billed annually. $25 if billed monthly. Premium seat $100 Per seat / month if billed annually. $125 if billed monthly.'),[[25,20],[125,100]])
+ assert.deepEqual(parse('crate','Credits per 1M tokens Input Tokens Cached input tokens Output Tokens GPT-6 Luna 2.5 credits 0.25 credits 12.5 credits',[{name:'GPT-6 Luna'}]),[[2.5,.25,12.5]])
 })

@@ -1,3 +1,4 @@
+import {profile} from './workloads.mjs'
 import {grants,isChatGPT} from './chatgpt.mjs'
 import {availableTerms,effective,isApi,meters} from './subscriptions.mjs'
 import {defaults,estimate,limits,preset} from './calc.mjs'
@@ -5,7 +6,7 @@ import {usageControls,tokenPlan,tokenLine} from './token-plan.mjs'
 
 const fmt=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:2})
 const labels={1:'月付',3:'季付',6:'半年付',12:'年付'}
-const order=['big','zplan','go','miplan','tx','ali','ark','atp','afp','cop','kiro','kim','plus','obiz','pro','grok']
+const order=['big','zplan','go','miplan','tx','ali','ark','atp','afp','cop','kiro','kim','plus','obiz','pro','cteam','google','grok']
 const family=x=>x.source==='opro'?'plus':x.source
 const titles={plus:'ChatGPT 个人版',obiz:'ChatGPT Business'}
 const unit=x=>({go:'美元额度',points:'积分',credit:'Credits',calls:'次请求',meter:meters[x.source]})[x.type]
@@ -72,7 +73,7 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
     </details>
     <p id="guideTip"></p>
     <div id="guideList"></div>
-    <p class="tierFoot">按单人或单席估算。对比表只计订阅费与已填的独立工具费，不含税、追加包和赠额抵扣。优惠预付取能覆盖整个周期的最低已核验价格，假设续订同价。未列出预付价时按月累计。单价和每问分摊只算基础费。不同厂商积分不能互换。只公布相对倍率时按各自基准估算，不代表固定请求次数。</p>`)
+    <p class="tierFoot">按单人或单席估算。对比表只计订阅费与已填的独立工具费，不含税、追加包和赠额抵扣。优惠预付取能覆盖整个周期的最低已核验价格，假设续订同价。未列出预付价时按月累计。单价和单位分摊只算基础费。不同厂商积分不能互换。只公布相对倍率时按各自基准估算，不代表固定请求次数。</p>`)
   const vendor=$('#vendor'),goSelect=$('#goModel'),term=$('#termMonths')
   const mi=$('#miModel'),glm=$('#glmModel')
   const controls=usageControls($('#guideUsage'),'fill',patch=>{Object.assign(s,patch);draw()})
@@ -90,7 +91,7 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
   $('#termCurrency').value=s.currency
   $('#usePrepay').checked=!!s.prepay
   const fields={actualTasks:'每月任务数',...meters}
-  if(!s.entry&&s.scene==='code')Object.assign(fields,{asks:'每天提问',days:'每月使用天数',hours:'每天使用小时数',glmPeak:'智谱高峰 %',mcp:'智谱 MCP 次数',night:'小米夜间 %'})
+  if(!s.entry&&s.scene==='code')Object.assign(fields,{...(s.pace?{}:{asks:'每日任务量'}),days:'每月使用天数',hours:'每天使用小时数',glmPeak:'智谱高峰 %',mcp:'智谱 MCP 次数',night:'小米夜间 %'})
   $('#tierFields').innerHTML=Object.entries(fields).map(([id,name])=>{
     const [min,max]=limits[id]
     return `<label>${name}<input type="number" min="${min}" max="${max}" data-param="${id}" value="${s[id]}"></label>`
@@ -119,7 +120,7 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
     $('#comparePicked').disabled=!selected.size
     $('#comparePicked').textContent=only?'返回全部':'只看已选 ('+selected.size+')'
     $('#clearPicked').hidden=compact||!selected.size
-    $('#loadSummary').textContent=(s.entry===1?'沿用手填 Token，窗口限制需核对':s.entry===2?'各档分别按所选比例试算':s.scene==='code'?`每天 ${s.asks} 问 · 每月 ${s.days} 天 · 每问 ${s.calls} 次调用`:s.scene==='dsh'?'沿用 DSH 会话总量，窗口限制需核对':'仅比较订阅价格与标称额度')+' · 调整用量与实测值'
+    $('#loadSummary').textContent=(s.entry===1?'沿用手填 Token，窗口限制需核对':s.entry===2?'各档分别按所选比例试算':s.scene==='code'?`每天 ${s.asks} ${s.pace?'开发小时':'项任务'} · 每月 ${s.days} 天 · 每单位 ${s.calls} 次调用`:s.scene==='dsh'?'沿用 DSH 会话总量，窗口限制需核对':'仅比较订阅价格与标称额度')+' · 调整用量与实测值'
     $('#guideTip').textContent=(only?'以第一个勾选的套餐为基准，差价按整个周期计算。':'勾选不同厂商或档位可放在一起比较。差价默认与同系列上一档比较。')+' 1 美元 ≈ '+s.rate+' 元。'
     if(compact)$('#guideTip').textContent='单价按每百万 Token 计算，仅含模型用量。API 按同模型直购价，未列缓存价按普通输入算。1 美元 ≈ '+s.rate+' 元。'
     const groups=compact?['miplan','atp','big','zplan','go']:only?['picked']:order.filter(id=>visible.some(x=>family(x)===id))
@@ -162,8 +163,8 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
         const terms=x.type==='credit'&&x.term===12?quantity(q.total*12,'Credits')+' / 年':q.terms
         const amount=x.used===undefined||!x.available?'':quantity(x.used,unit(x))+' / 月'
         const taskFee=s.actualTasks?'按 '+s.actualTasks+' 项/月分摊 '+cash(x.monthly/s.actualTasks)+' / 项':
-          x.fits&&!s.entry&&s.scene==='code'?'当前每问分摊 '+cash(x.monthly/(s.asks*s.days)):''
-        const capacity=x.available&&!s.entry&&s.scene==='code'&&x.capacity!==null?' · 约 '+fmt(Math.floor(x.capacity+1e-9))+' 问/天':''
+          x.fits&&!s.entry&&s.scene==='code'?(s.pace?'每开发小时 ':'每项任务 ' )+cash(x.monthly/(s.asks*s.days)):''
+        const capacity=x.available&&!s.entry&&s.scene==='code'&&x.capacity!==null?' · 约 '+fmt(Math.floor(x.capacity+1e-9))+(s.pace?' 小时/天':' 项/天'):''
         return `<div class="guideRow tierRow" data-id="${x.id}">
           <div class="tierName"><label><input type="checkbox" data-pick="${x.id}" ${selected.has(x.id)?'checked':''}>${only?logo(x):''}${x.name}</label>
             <small>${terms}</small>
@@ -177,7 +178,7 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
           </div>
           <div class="tierCosts">${units}${tokenPlan(x)?tokenLine(x,s,db.items):''}${taskFee?'<small>'+taskFee+'</small>':''}</div>
           <button data-choose="${x.id}">与 API 比 ↗</button>
-          <div class="tierTerms">${priceText}${x.source==='obiz'?' / 席':''}${x.type==='credit'&&x.term===12?' · 按全年总额均摊':''}${x.relative||(only&&q.total)?' · '+x.note:''}</div>
+          <div class="tierTerms">${priceText}${['obiz','cteam'].includes(x.source)?' / 席':''}${x.type==='credit'&&x.term===12?' · 按全年总额均摊':''}${x.relative||(only&&q.total)?' · '+x.note:''}</div>
         </div>`
       }).join('')
       let note=only||group[0].type==='dynamic'?'':group[0].note
@@ -189,7 +190,7 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
   }
   $('#tierFields').oninput=e=>{
     const k=e.target.dataset.param
-    if(k&&e.target.value&&e.target.validity.valid){s[k]=Number(e.target.value);draw()}
+    if(k&&e.target.value&&e.target.validity.valid){s[k]=Number(e.target.value);if(k==='hours'&&s.pace)s.asks=s.hours;draw()}
   }
   $('#tierFields').onfocusout=e=>{if(e.target.dataset.param)e.target.value=s[e.target.dataset.param]}
   $('#tierShare').onclick=async()=>{
@@ -201,7 +202,7 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
     url.searchParams.set('miModel',mi.value)
     url.searchParams.set('glmModel',glm.value)
     url.searchParams.set('fill',s.fill)
-    const base={...defaults,...preset(s.scene)}
+    const base={...defaults,...preset(s.scene),...profile(s.scene,s.pace),pace:0}
     const params=new URLSearchParams({scene:s.scene})
     for(const [k,value] of Object.entries(s)){
       if(k.startsWith('raw')&&!(s.entry===1||s.entry===2&&s.fromDirect))continue

@@ -48,7 +48,7 @@ export function effective(fee,quota,percent){
   return fee*quota.size/(quota.total*percent/100)
 }
 export function availableTerms(item){
-  return item.source==='obiz'?{12:item.prices[1]*12}:item.terms||{}
+  return ['obiz','cteam'].includes(item.source)?{12:item.prices[1]*12}:item.terms||{}
 }
 
 // Only compare whole billing periods. Never charge a year for a shorter stay.

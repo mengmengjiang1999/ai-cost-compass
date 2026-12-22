@@ -1,7 +1,8 @@
 import {limits,tokenBill,directUsage,habitUsage,scenes} from './calc.mjs'
-import {isApi,allowance,billing} from './subscriptions.mjs'
+import {sourceModels,pricedQuota,isPlan} from './equivalent.mjs'
+import {isApi,billing} from './subscriptions.mjs'
 
-export const tokenPlan=x=>!!x.q.rates||x.source==='atp'
+export const tokenPlan=x=>!!x.q.rates||!!x.q.measured||x.source==='atp'
 export function mix(s){
   if(s.customMix)return {out:s.outPct/100,hit:s.hitPct/100}
   if(s.entry===1||s.entry===2&&s.fromDirect||s.scene==='ocr'||s.scene==='dsh'){
@@ -14,14 +15,14 @@ export function mix(s){
 }
 
 // Price the same inferred volume across APIs. No monthly multiplier or tool fees.
-export function reverseQuote(s,items){
-  const plans=items.filter(x=>['credit','points','go'].includes(x.kind)||x.source==='atp')
+export function reverseQuote(s,items,rates=[]){
+  const plans=items.filter(x=>isPlan(x)&&sourceModels(x,rates).length)
   const item=plans.find(x=>x.id===s.comparePlan)||plans.find(x=>x.id==='miplan0')
-  const models={credit:['mi1','mi2'],points:['glm1','glm3'],go:Object.keys(item.goModels||{}),meter:['qw2','ds0','ds1','glm3']}[item.kind]
+  const models=sourceModels(item,rates)
   const apis=items.filter(isApi)
   const options=models.map(id=>apis.find(x=>x.id===id)).filter(Boolean)
   const model=options.find(x=>x.id===s.compareApi)||options[0]
-  const q=allowance(item,{...s,compareApi:model.id})
+  const q=pricedQuota(item,{...s,compareApi:model.id},items,rates)
   const bill=billing(item,s.months||1,s.prepay)
   const fx=(item.currency==='USD'?s.rate:1)/(s.currency==='USD'?s.rate:1)
   const row={...item,type:item.kind,q,monthly:bill.monthly*fx,bill}
@@ -49,11 +50,11 @@ export function tokenEstimate(row,s,items,nativeWeek=false){
   const apiUnit=api?tokenBill(s,api,input*1e6,out*1e6,hit*100).cost:null
   const weight=q.rates?
     (input*((1-hit)*q.rates[0]+hit*q.rates[1])+out*q.rates[2])*q.scale:
-    s.sampleTokens&&s.sampleCredits?s.sampleCredits/s.sampleTokens:null
+    !q.measured&&s.sampleTokens&&s.sampleCredits?s.sampleCredits/s.sampleTokens:null
   const tokens=weight?used/weight:used?null:0
   const full=weight?fee*weight*1e6/budget:null
   return {budget,used,fee,tokens,full,unit:tokens?fee*1e6/tokens:null,apiUnit,
-    apiCost:api?apiUnit*tokens/1e6:null,parity:apiUnit?100*full/apiUnit:null}
+    apiCost:api&&tokens!==null?apiUnit*tokens/1e6:null,parity:apiUnit&&full!==null?100*full/apiUnit:null}
 }
 
 const fmt=(n,d=2)=>n.toLocaleString('zh-CN',{maximumFractionDigits:d})
@@ -122,7 +123,7 @@ export function usageControls(root,id,update){
   }
   root.onfocusout=e=>{if(e.target.dataset.mix)e.target.value=e.target.defaultValue}
   return (s,rows)=>{
-    const models=rows.some(x=>x.q.rates)
+    const models=rows.some(x=>x.q.rates||x.q.measured)
     const sample=rows.some(x=>x.source==='atp')
     const convertible=sample||models
     slider.value=s.fill

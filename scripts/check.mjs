@@ -23,6 +23,39 @@ export function parse(id,html,items) {
   const t=pageText(html)
   const compact=id==='ark'?compactText(html):t.replace(/\s/g,'')
   switch(id){
+    case 'google': {
+      const table=compactText(html)
+      match(table,/Free.{0,100}\$0\/monthwithaGoogleAccount/)
+      const plus=match(table,/GoogleAIPlus[^$]{1,120}\$([\d.]+)\/month/)
+      const pro=match(table,/GoogleAIPro[^$]{1,120}\$([\d.]+)\/month/)
+      const [low,high]=match(table,/GoogleAIUltra.{1,150}?\$([\d.]+)\/month:5xhigherusagelimitsvs\.AIPro\$([\d.]+)\/month:20xhigherusagelimitsvs\.AIPro/)
+      return [[0],plus,pro,[low],[high]]
+    }
+    case 'cteam':return ['Standardseat','Premiumseat'].map(name=>{
+      const [annual,monthly]=match(compact.split(name).at(1)||'',/^[^$]{0,110}\$([\d.]+)Perseat\/monthifbilledannually\.\$([\d.]+)ifbilledmonthly/)
+      return [monthly,annual]
+    })
+    case 'kimiapi':return ['kimi-k3.1-pro','kimi-k3.1-pro-highspeed'].map(id=>{
+      const line=html.split(String.fromCharCode(96)+id+String.fromCharCode(96)).find(x=>/^[}),\x60]+¥/.test(x))||''
+      return match(line,/^[}),\x60]+¥([\d.]+) \/ MTok[\x60,]+¥([\d.]+) \/ MTok[\x60,]+¥([\d.]+) \/ MTok/)
+    })
+    case 'crate':{
+      const table=compactText(html).split('Creditsper1MtokensInputTokensCachedinputtokensOutputTokens')[1]
+      if(!table)throw Error('Codex 积分字段变化')
+      return items.map(x=>match(table.split(x.name.replaceAll(' ','')).at(1)||'',/^([\d,.]+)credits([\d,.]+)credits([\d,.]+)credits/))
+    }
+    case 'coprate':{
+      match(t,/1 AI credit = \$0\.01 USD/i)
+      return items.map(x=>{
+        const part=t.split(x.name+' GA ').find(v=>/^\w+ Default /.test(v))||''
+        const [input,cache,third,output]=[...part.slice(0,105).split(/ (?=GPT-|Claude |Gemini )/)[0].matchAll(/\$([\d.]+)/g)].map(m=>Number(m[1]))
+        if(!input||!cache||!third||(!output&&!x.model.startsWith('gem')))throw Error('Copilot 模型单价表变化')
+        const available=[...html.matchAll(/<tr>[\s\S]*?<\/tr>/g)].map(m=>m[0]).filter(r=>r.includes('>'+x.name+'</th>'))
+          .map(r=>[...r.matchAll(/aria-label="(Included|Not included)"/g)].map(m=>m[1])).find(a=>a.length===5)
+        if(!available||available[0]!== (x.min?'Not included':'Included')||available.slice(1,3).some(n=>n!=='Included'))throw Error('Copilot 支持档位变化')
+        return [input,cache,output??third]
+      })
+    }
     case 'big':
     case 'zplan': {
       // The price and the allowance come from two different official pages.
@@ -157,7 +190,11 @@ export function parse(id,html,items) {
       const [r,i,o]=match(section,/Read \$([\d.]+) \/ MTok.{1,140}?Input (?:Prompts ≤ 100K tokens )?\$([\d.]+) \/ MTok.{0,75}?Output (?:Prompts ≤ 100K tokens )?\$([\d.]+) \/ MTok/)
       return [i,o,r]
     })
-    case 'gem': return [match(t,/## Gemini 4 Carbon .{0,1250}?Standard .{0,170}?Input price [^$]{0,50}\$([\d.]+) Output price [^$]{0,90}\$([\d.]+) Context caching price [^$]{0,50}\$([\d.]+)/)]
+    case 'gem':return (items||[{name:'Gemini 4 Carbon'}]).map(item=>{
+      const key=item.name.split(' ').at(-1)
+      const section=t.split(new RegExp('## Gemini (?:4 )?'+key+' '))[1]?.split('## ')[0]||''
+      return match(section,/^.{0,1700}?Standard .{0,170}?Input price [^$]{0,50}\$([\d.]+) Output price [^$]{0,90}\$([\d.]+) Context caching price [^$]{0,50}\$([\d.]+)/)
+    })
     default: throw Error('无解析器')
   }
 }
@@ -209,7 +246,7 @@ export function validate(items,rows) {
   for(const [i,x] of items.entries()){
     const before=x.prices.concat(x.offpeak||[])
     const next=rows[i]
-    if(next.length!==before.length||next.some((v,j)=>before[j]===null?v!==null:x.id==='free0'?v!==0:
+    if(next.length!==before.length||next.some((v,j)=>before[j]===null?v!==null:['free0','google0'].includes(x.id)?v!==0:
       !Number.isFinite(v)||v<=0||v>before[j]*2||v<before[j]/2|| (before.length===4&&j>0&&!Number.isInteger(v)))) throw Error('价格或额度异常，请人工核验')
   }
 }
@@ -269,13 +306,13 @@ async function documentFor(id,src){
   }
   if(id==='tx')return readTencent(src.url)
   const parts=[]
-  if(id!=='big'&&id!=='zplan')parts.push(get(src.url+(['gpt','gem','plus','orange','zai','ztools'].includes(id)?'.md':'')))
+  if(id!=='big'&&id!=='zplan')parts.push(get(src.url+(['gpt','gem','crate','plus','orange','zai','ztools'].includes(id)?'.md':'')))
   if(src.rules)parts.push(get(src.rules))
   if(['big','zplan','go'].includes(id))parts.push(planPage(id,src.url))
   return (await Promise.all(parts)).join('\n')
 }
 async function check(id,src) {
-  const items=[...catalog.items,...catalog.tools,...catalog.extras].filter(x=>x.source===id)
+  const items=[...catalog.items,...catalog.tools,...catalog.extras,...catalog.rates].filter(x=>x.source===id)
   try{
     const body=await documentFor(id,src)
     const rows=parse(id,body,items)

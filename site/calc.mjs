@@ -1,14 +1,18 @@
+import {sampleMap} from './equivalent.mjs'
+import {profile} from './workloads.mjs'
 import {subscription,isApi} from './subscriptions.mjs'
 export const scenes = {
   code: {label:'编程开发', calls:8, input:6000, output:800, cache:40},
   chat: {label:'日常对话', calls:1, input:800, output:400, cache:0},
   write:{label:'写作翻译', calls:1, input:3000, output:1800, cache:0},
   agent:{label:'自动化任务', calls:15, input:8000, output:1200, cache:50},
+  research:{label:'资料调研',calls:12,input:8000,output:1200,cache:30},
+  review:{label:'文档校对',calls:8,input:6500,output:900,cache:35},
   ocr:{label:'PDF 识别', months:0},
   dsh:{label:'DSH 会话', months:0}
 }
 export const limits = {
-  entry:[0,2],split:[0,1],fromDirect:[0,1],rawTotal:[0,3e12],rawHit:[0,100],rawOut:[0,100],
+  withPlans:[0,1],loadDays:[1,7],loadHours:[1,24],requestSize:[0,1e9],pace:[0,3],entry:[0,2],split:[0,1],fromDirect:[0,1],rawTotal:[0,3e12],rawHit:[0,100],rawOut:[0,100],
   rawInput:[0,1e12],rawCached:[0,1e12],rawOutput:[0,1e12],
   fill:[0,100],week:[0,1],singleWeek:[0,1],customMix:[0,1],outPct:[0,100],hitPct:[0,100],sampleCredits:[0,1e9],sampleTokens:[0,1e12],
   prepay:[0,1], actualTasks:[0,1e8], glmPeak:[0,100], mcp:[0,1e8], promo:[0,1], cop:[0,1e8], kiro:[0,1e8], atp:[0,1e8], afp:[0,1e8],
@@ -26,7 +30,8 @@ export function preset(scene) {
   return {scene,...values}
 }
 export const defaults = {...preset('code'),
-  entry:0,split:0,fromDirect:0,rawTotal:1000000,rawHit:40,rawOut:10,
+  samples:'',altMi:'mi1',altGlm:'glm1',altGo:'ds0',altCop:'anth8',altGpt:'gpt5',
+  withPlans:0,loadDays:7,loadHours:6,requestSize:0,pace:0,entry:0,split:0,fromDirect:0,rawTotal:1000000,rawHit:40,rawOut:10,
   rawInput:540000,rawCached:360000,rawOutput:100000,
   fill:50,week:0,singleWeek:0,customMix:0,outPct:10,hitPct:40,sampleCredits:0,sampleTokens:0,
   prepay:0, actualTasks:0, glmPeak:40, mcp:0, promo:0, cop:0, kiro:0, atp:0, afp:0,
@@ -41,9 +46,11 @@ export function readParams(search) {
   const state = {...defaults}
   const scene = params.get('scene')
   if(Object.hasOwn(scenes,scene)) Object.assign(state,preset(scene))
+  const pace=Number(params.get('pace'))
+  if([1,2,3].includes(pace))Object.assign(state,profile(state.scene,pace))
   for(const [k,[min,max]] of Object.entries(limits)){
     const n = Number(params.get(k))
-    if(params.get(k)?.trim() && n>=min && n<=max) state[k] = ['rate','perThousand','outPct','hitPct','sampleCredits','rawHit','rawOut','cache','fill'].includes(k)?Math.round(n*100)/100:Math.round(n)
+    if(params.get(k)?.trim() && n>=min && n<=max) state[k] = ['rate','perThousand','outPct','hitPct','sampleCredits','rawHit','rawOut','cache','fill','scanCache','readCache'].includes(k)?Math.round(n*100)/100:Math.round(n)
   }
   // Links saved before token mode was added used only per-page pricing.
   if(scene==='ocr'&&!params.has('flow')&&params.has('prior')) state.flow=0
@@ -51,9 +58,14 @@ export function readParams(search) {
     const id=params.get(key)
     if(id&&/^[a-z]+[0-9]+$/.test(id))state[key]=id
   }
+  const samples=sampleMap(params.get('samples')||'')
+  state.samples=[...samples].map(([k,v])=>[k,v.count,v.percent].join(':')).join(',')
+  const options={altMi:['mi1','mi2'],altGlm:['glm1','glm3'],altGo:['ds0','ds1','mi1','mi2','glm1','glm3','gpt3','anth7','qw2'],altCop:['gpt3','gpt4','gpt5','gpt6','anth7','anth8','anth9','gem10','gem11','gem12'],altGpt:['gpt3','gpt4','gpt5','gpt6']}
+  for(const [key,ids] of Object.entries(options))if(ids.includes(params.get(key)))state[key]=params.get(key)
   if(params.get('currency')==='USD') state.currency='USD'
   if(['1','3','6','12'].includes(params.get('months'))) state.months=Number(params.get('months'))
   if(state.entry&&params.get('months')==='0')state.months=0
+  if(state.pace&&state.scene==='code')state.asks=state.hours
   return state
 }
 export function directUsage(s){

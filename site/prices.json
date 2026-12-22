@@ -28,8 +28,8 @@
     "gem": {
       "title": "Google Gemini API",
       "url": "https://aistudio.google.com/docs/pricing",
-      "verified": "2026-12-18",
-      "status": "review"
+      "verified": "2026-12-22",
+      "status": "ok"
     },
     "tx": {
       "title": "腾讯云 Coding Plan",
@@ -203,6 +203,39 @@
       "title": "Codex 本地消息估计",
       "url": "https://learn.chatgpt.com/docs/pricing",
       "verified": "2026-12-21",
+      "status": "ok"
+    },
+    "google": {
+      "title": "Gemini · Google Antigravity",
+      "url": "https://gemini.google/subscriptions/",
+      "rules": "https://antigravity.google/docs/plans/",
+      "verified": "2026-12-22",
+      "status": "ok"
+    },
+    "cteam": {
+      "title": "Claude Code · Team",
+      "url": "https://claude.com/pricing",
+      "rules": "https://support.claude.com/en/articles/9266767-what-is-the-team-plan",
+      "verified": "2026-12-22",
+      "status": "ok"
+    },
+    "kimiapi": {
+      "title": "Kimi API",
+      "url": "https://platform.kimi.com/docs/pricing/chat",
+      "verified": "2026-12-22",
+      "status": "ok"
+    },
+    "coprate": {
+      "title": "Copilot 模型费率",
+      "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
+      "rules": "https://docs.github.com/en/copilot/reference/ai-models/supported-models",
+      "verified": "2026-12-22",
+      "status": "ok"
+    },
+    "crate": {
+      "title": "Codex 标准速度积分",
+      "url": "https://learn.chatgpt.com/docs/pricing",
+      "verified": "2026-12-22",
       "status": "ok"
     }
   },
@@ -1375,6 +1408,169 @@
         500000
       ],
       "note": "文本模型每 5 小时上限为月额的 10%，每周 35%。视觉、语音与 Harness 另按日限 50%，共用月池。可选超额后付费。"
+    },
+    {
+      "id": "gem11",
+      "source": "gem",
+      "name": "Gemini 4 Neon",
+      "icon": "gemini-color",
+      "currency": "USD",
+      "prices": [
+        3,
+        15,
+        0.15
+      ],
+      "note": "标准文本推理 · 隐式缓存",
+      "imageInput": true
+    },
+    {
+      "id": "gem12",
+      "source": "gem",
+      "name": "Gemini Helium",
+      "icon": "gemini-color",
+      "currency": "USD",
+      "prices": [
+        1.5,
+        7.5,
+        0.075
+      ],
+      "note": "标准文本推理 · 隐式缓存",
+      "imageInput": true
+    },
+    {
+      "id": "gem13",
+      "source": "gem",
+      "name": "Gemini 4 Hydrogen",
+      "icon": "gemini-color",
+      "currency": "USD",
+      "prices": [
+        1.5,
+        7.5,
+        0.075
+      ],
+      "note": "标准文本推理 · 隐式缓存",
+      "imageInput": true
+    },
+    {
+      "id": "km1",
+      "name": "Kimi K3.1 Pro",
+      "prices": [
+        13,
+        68,
+        1.3
+      ],
+      "source": "kimiapi",
+      "currency": "CNY",
+      "icon": "kimi-color",
+      "note": "标准推理，缓存写入费用按 TTL 另计。",
+      "imageInput": true
+    },
+    {
+      "id": "km2",
+      "name": "Kimi K3.1 Pro Highspeed",
+      "prices": [
+        26,
+        136,
+        1.3
+      ],
+      "source": "kimiapi",
+      "currency": "CNY",
+      "icon": "kimi-color",
+      "note": "标准推理，缓存写入费用按 TTL 另计。",
+      "imageInput": true
+    },
+    {
+      "id": "google0",
+      "source": "google",
+      "name": "Google Free · Antigravity",
+      "currency": "USD",
+      "icon": "gemini-color",
+      "kind": "dynamic",
+      "prices": [
+        0
+      ],
+      "window": "每周刷新",
+      "note": "Gemini 编程基础档，Free 与 Plus 均为周额度。"
+    },
+    {
+      "id": "google1",
+      "source": "google",
+      "name": "Google AI Plus · Antigravity",
+      "currency": "USD",
+      "icon": "gemini-color",
+      "kind": "dynamic",
+      "prices": [
+        4.99
+      ],
+      "window": "每周刷新",
+      "note": "Gemini 编程基础档，Free 与 Plus 均为周额度。"
+    },
+    {
+      "id": "google2",
+      "source": "google",
+      "name": "Google AI Pro · Antigravity",
+      "currency": "USD",
+      "icon": "gemini-color",
+      "kind": "dynamic",
+      "prices": [
+        19.99
+      ],
+      "window": "5 小时 + 每周",
+      "note": "Gemini 编程付费档，按 5 小时及周额度限制。Ultra 名称中的倍率不直接用于换算编程 Token。"
+    },
+    {
+      "id": "google3",
+      "source": "google",
+      "name": "Google AI Ultra 5x · Antigravity",
+      "currency": "USD",
+      "icon": "gemini-color",
+      "kind": "dynamic",
+      "prices": [
+        99.99
+      ],
+      "window": "5 小时 + 每周",
+      "note": "Gemini 编程付费档，按 5 小时及周额度限制。Ultra 名称中的倍率不直接用于换算编程 Token。"
+    },
+    {
+      "id": "google4",
+      "source": "google",
+      "name": "Google AI Ultra 20x · Antigravity",
+      "currency": "USD",
+      "icon": "gemini-color",
+      "kind": "dynamic",
+      "prices": [
+        199.99
+      ],
+      "window": "5 小时 + 每周",
+      "note": "Gemini 编程付费档，按 5 小时及周额度限制。Ultra 名称中的倍率不直接用于换算编程 Token。"
+    },
+    {
+      "id": "cteam0",
+      "source": "cteam",
+      "name": "Claude Team Standard",
+      "currency": "USD",
+      "icon": "claude-color",
+      "kind": "dynamic",
+      "prices": [
+        25,
+        20
+      ],
+      "window": "每席 5 小时 + 每周",
+      "note": "含 Claude Code，2 席起，价格按席。每个会话窗口为 Pro 的 1.25 倍，周限额需另行核对。"
+    },
+    {
+      "id": "cteam1",
+      "source": "cteam",
+      "name": "Claude Team Premium",
+      "currency": "USD",
+      "icon": "claude-color",
+      "kind": "dynamic",
+      "prices": [
+        125,
+        100
+      ],
+      "window": "每席 5 小时 + 每周",
+      "note": "含 Claude Code，2 席起，价格按席。每个会话窗口为 Pro 的 6.25 倍，周限额需另行核对。"
     }
   ],
   "tools": [
@@ -1533,6 +1729,158 @@
       "source": "ogrant",
       "prices": [
         500
+      ]
+    }
+  ],
+  "rates": [
+    {
+      "source": "coprate",
+      "model": "gpt3",
+      "min": 0,
+      "name": "GPT-6 Luna",
+      "prices": [
+        0.1,
+        0.01,
+        0.5
+      ]
+    },
+    {
+      "source": "crate",
+      "model": "gpt3",
+      "name": "GPT-6 Luna",
+      "prices": [
+        2.5,
+        0.25,
+        12.5
+      ]
+    },
+    {
+      "source": "coprate",
+      "model": "gpt4",
+      "min": 0,
+      "name": "GPT-6.1 Terra",
+      "prices": [
+        1,
+        0.05,
+        5
+      ]
+    },
+    {
+      "source": "crate",
+      "model": "gpt4",
+      "name": "GPT-6.1 Terra",
+      "prices": [
+        25,
+        1.25,
+        125
+      ]
+    },
+    {
+      "source": "coprate",
+      "model": "gpt5",
+      "min": 1,
+      "name": "GPT-6.2 Sol",
+      "prices": [
+        2,
+        0.1,
+        10
+      ]
+    },
+    {
+      "source": "crate",
+      "model": "gpt5",
+      "name": "GPT-6.2 Sol",
+      "prices": [
+        50,
+        2.5,
+        250
+      ]
+    },
+    {
+      "source": "coprate",
+      "model": "gpt6",
+      "min": 1,
+      "name": "GPT-6.3 Astra",
+      "prices": [
+        8,
+        0.4,
+        40
+      ]
+    },
+    {
+      "source": "crate",
+      "model": "gpt6",
+      "name": "GPT-6.3 Astra",
+      "prices": [
+        200,
+        10,
+        1000
+      ]
+    },
+    {
+      "source": "coprate",
+      "model": "anth7",
+      "min": 0,
+      "name": "Claude Haiku 5.5",
+      "prices": [
+        0.1,
+        0.01,
+        0.5
+      ]
+    },
+    {
+      "source": "coprate",
+      "model": "anth8",
+      "min": 0,
+      "name": "Claude Sonnet 5.5",
+      "prices": [
+        2,
+        0.1,
+        10
+      ]
+    },
+    {
+      "source": "coprate",
+      "model": "anth9",
+      "min": 1,
+      "name": "Claude Opus 5.5",
+      "prices": [
+        4,
+        0.2,
+        20
+      ]
+    },
+    {
+      "source": "coprate",
+      "model": "gem10",
+      "min": 1,
+      "name": "Gemini 4 Carbon",
+      "prices": [
+        4,
+        0.2,
+        20
+      ]
+    },
+    {
+      "source": "coprate",
+      "model": "gem11",
+      "min": 1,
+      "name": "Gemini 4 Neon",
+      "prices": [
+        3,
+        0.15,
+        15
+      ]
+    },
+    {
+      "source": "coprate",
+      "model": "gem12",
+      "min": 0,
+      "name": "Gemini Helium",
+      "prices": [
+        1.5,
+        0.075,
+        7.5
       ]
     }
   ]

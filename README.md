@@ -2,7 +2,7 @@
 
 [打开计算器](https://mengmengjiang1999.github.io/ai-cost-compass/) · [最近的每日检查](https://github.com/mengmengjiang1999/ai-cost-compass/actions/workflows/pages.yml)
 
-一个中文静态网页，按使用场景、每天提问、活跃天数、使用小时数和高峰比例估算个人 AI 开支。用量在浏览器内计算。复制链接会将参数写进网址，请勿把敏感数据写入分享链接。
+一个中文静态网页，按任务类型、强度、活跃天数、使用小时数和高峰比例估算个人 AI 开支。用量在浏览器内计算。复制链接会将参数写进网址，请勿把敏感数据写入分享链接。
 
 ## 使用
 
@@ -10,7 +10,7 @@
 
 1. [按使用习惯估算](https://mengmengjiang1999.github.io/ai-cost-compass/?entry=0)。切换场景会带入示例调用次数、输入输出量和缓存命中率。按自己实际使用情况调整，命中率可直接拖动。PDF 识别支持两步分别计费。
 2. [直接填 Token](https://mengmengjiang1999.github.io/ai-cost-compass/?entry=1)。使用习惯作为标注，切换场景保留手填数字。按总量录入时，输出占总量的比例和输入缓存命中率分开计算。按明细录入时分别填写未缓存输入、缓存读取、输出。选择多月按每月重复同一个账单计算，选择本次只算一次。
-3. [套餐换算 API](https://mengmengjiang1999.github.io/ai-cost-compass/?entry=2&week=1&fill=50)。选择一个套餐与模型，拖动周或月额度。根据使用习惯、手填账单或自定义比例反推 Token。下方所有 API 用同一批 Token 重新报价，单独列出普通输入、缓存读取和输出费用。只计裸 API 费用，账单中另扣额度的工具和服务需先剔除。
+3. [套餐换算与比价](https://mengmengjiang1999.github.io/ai-cost-compass/?entry=2&week=1&fill=50)。选择一个套餐与模型，拖动周或月额度。根据使用习惯、手填账单或自定义比例反推 Token。下方所有 API 用同一批 Token 重新报价，单独列出普通输入、缓存读取和输出费用。只计裸 API 费用，账单中另扣额度的工具和服务需先剔除。
 
 点开任意一行可查看单价、费用拆分、额度或价格分界点。默认 1 美元折合 7 元，仅为示例。
 
@@ -19,20 +19,36 @@
 - 默认按月累计。选择季度、半年或全年后，可勾选「优先优惠预付」。分界点只比较金额，不保证模型等价、同一任务耗用相同或套餐足够。
 - 官方链接和每个来源的核验日期见网页「价格数据」及 [prices.json](site/prices.json)。只收录部分付费方案。
 
+## 任务强度与缓存
+
+编程按开发小时估计，其他场景分别按对话、文章、任务、课题、文档或 PDF 页数估计。每种场景有轻量、常规、高强度三档。DSH 沿用实测账单。强度和缓存值是可编辑的情景假设，没有使用用户日志或厂商平均值。多轮任务假设会重复使用较长的上下文。缓存命中率的分母为输入 Token，实际会受前缀复用、有效期和模型影响。
+
+[预设参数](site/workloads.mjs)中编程的轻量、常规、高强度分别按 12、40、80 次调用/小时和 20%、40%、80% 命中率演示。每次切换强度会带入该档初值。PDF 视觉转写和文本提取分别设置命中率。直接填 Token 时保留手填数字，场景只作标注。
+
+## 同一批 Token 换套餐
+
+[打开同量比价](https://mengmengjiang1999.github.io/ai-cost-compass/?entry=2&comparePlan=miplan0&fill=50)。在套餐换算中向下查看同量对比，或在编程和手填页点「用这批 Token 比较其他套餐」。保留未命中输入、缓存读取和输出三项，按目标模型的扣费规则计算。按月均订阅费推荐预计够用的最低个人档位。按席方案单列，未校准、超额或不支持模型的档位不参加推荐。模型能力、实际分词和短时峰值可能不同。
+
+- 以月度用量的 7/30 估计一周，按所填每周天数与每日小时估计活跃时段。持续每周使用乘 30/7 检查月上限。仅用一周时月用量等于本周用量。分别计算 5 小时、周、月消耗占比，突出最高一项。请求型套餐需填写每次模型请求的平均总 Token。
+- [Kimi Code](https://www.kimi.com/help/membership/membership-pricing)新版 Plus 及以上按月度共享池校准。滚动 5 小时限制另查。不同档位单独校准，避免把 Agent 倍率用作编程保证。API 对照采用 [Kimi 的公开费率](https://platform.kimi.com/docs/pricing/chat)。
+- [ChatGPT 与 Codex](https://learn.chatgpt.com/docs/pricing)、[Claude Code](https://claude.com/pricing) 和 [Google Antigravity](https://antigravity.google/docs/plans/) 的动态额度用同模型实测周用量校准。例如 100 万 Token 让额度从 80% 降至 70%，填写 1000000 和 10。Claude 个人版可按周倍率估算其他档。Codex 标准速度付费积分独立显示。Google AI 使用[美区价格](https://gemini.google/subscriptions/)，Ultra 档位名称里的 5x 和 20x 不用于推算编码用量。
+- [Copilot 价目表](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing)按手选模型短上下文价格及每 0.01 美元 1 AI Credit 估算，另核对[各档可用模型](https://docs.github.com/en/copilot/reference/ai-models/supported-models)。不含自动路由折扣与缓存写入附加费。
+- 校准样本在本地计算，分享网址会带上数字。变更模型、输入结构或任务性质时请重新校准。月度或周额度校准不代表能通过更短的使用窗口。
+
 ## 按周或按月试算 Token 单价
 
-打开 [Token 单价对比](https://mengmengjiang1999.github.io/ai-cost-compass/?view=tokens)，拖动 0–100% 的用量滑块，查看各档可用的 Token 数、每百万 Token 分摊成本、用满单价和同量直购 API 费。各档按自身额度的同一比例试算。要固定一批 Token 比较多个 API，请选首页「套餐换算 API」。
+打开 [Token 单价对比](https://mengmengjiang1999.github.io/ai-cost-compass/?view=tokens)，拖动 0–100% 的用量滑块，查看各档可用的 Token 数、每百万 Token 分摊成本、用满单价和同量直购 API 费。各档按自身额度的同一比例试算。要固定一批 Token 比较多个 API，请选首页「套餐换算与比价」。
 
 - [每周持续使用](https://mengmengjiang1999.github.io/ai-cost-compass/?view=tokens&week=1&fill=50)按实际周额度换算，没有周额度时按月额的 7/30 估算预算。持续使用的周分摊费用按月均的 7/30 计。OpenCode 有周、月双重上限，单周用量不能直接推算为整月可用量。
 - [本月只用一周](https://mengmengjiang1999.github.io/ai-cost-compass/?view=tokens&week=1&singleWeek=1)用整月费用分摊，按周上限计算可用额度。只有月额度的套餐假定可在一周内消耗。预付按月均成本计，仍需支付完整预付金额。以上均假设调用足够分散，实际还受短时限额影响。
 - 默认从当前输入输出或 DSH 实测值取比例，也可自行调整。总 Token 包括普通输入、缓存读取和输出，三个占比乘各自扣费系数再相加，即为平均每 Token 消耗。用掉的额度除以该消耗得到 Token 总量。单价只计模型费用，不含独立工具费、额外回传或 MCP。零用量时仍收订阅费。
-- [百炼扣费规则](https://help.aliyun.com/zh/model-studio/token-plan-usage-quota)按模型和 Token 类型区分 Credits。填写同一批纯模型调用的总 Token 和实耗 Credits 后，按该样本比例估算各档单价。更换用法或模型请重新采样。各档单价表仅显示样本分摊价，首页「套餐换算 API」可进一步选择模型估算 API 费用。复制对比链接会包含所填的样本数字。
+- [百炼扣费规则](https://help.aliyun.com/zh/model-studio/token-plan-usage-quota)按模型和 Token 类型区分 Credits。填写同一批纯模型调用的总 Token 和实耗 Credits 后，按该样本比例估算各档单价。更换用法或模型请重新采样。各档单价表仅显示样本分摊价，首页「套餐换算与比价」可进一步选择模型估算 API 费用。复制对比链接会包含所填的样本数字。
 
 ## 同系列升级与跨厂商对比
 
 从[全部套餐](https://mengmengjiang1999.github.io/ai-cost-compass/?view=plans)选择厂商，或点主页「比较同系列档位」。默认比较相邻档位的周期差价和额度倍率。勾选多档后点「只看已选」，改用首个勾选项作为基准。可以跨厂商保留选择并复制对比链接。
 
-- [智谱三档年付](https://mengmengjiang1999.github.io/ai-cost-compass/?view=plans&vendor=big&months=12&prepay=1) 与 [OpenCode、小米、智谱组合](https://mengmengjiang1999.github.io/ai-cost-compass/?view=plans&plans=go0,miplan0,big0) 可作为起点。总价含已填的独立工具费。差价、单位成本与每问费用只算基础订阅费。金额不足一分时显示小于 0.01。
+- [智谱三档年付](https://mengmengjiang1999.github.io/ai-cost-compass/?view=plans&vendor=big&months=12&prepay=1) 与 [OpenCode、小米、智谱组合](https://mengmengjiang1999.github.io/ai-cost-compass/?view=plans&plans=go0,miplan0,big0) 可作为起点。总价含已填的独立工具费。差价、单位成本与单位费用只算基础订阅费。金额不足一分时显示小于 0.01。
 - 每月用量相同时，按 5 小时、周和月的限制分别判断。只有可核算且未超额的行才参与组内最低价比较。DSH 总量无法确定的分时限制、缺少实测值的 Credits 以及动态限额不作为够用承诺。OCR 和后端自动化仅列订阅标价。
 - 开启优惠预付后，取能整除使用期的最低等周期价格，假设各期续订价格不变。未核实的长期价格按月累计。年付的小米个人额度按 12 个月均摊，OpenCode 仍每月重置。价格表中的 `terms` 记录各周期一次支付的原币总额，Business 年价由每席年付月均价乘 12 得到。每日检查预付价格和月付价格分别校验，预付异常时沿用上次记录并提示复查。
 - [智谱](https://bigmodel.cn/glm-coding)、[Z.ai](https://z.ai/subscribe)、[OpenCode](https://opencode.ai/docs/console/go/) 提供多种周期。[小米](https://mimo.mi.com/docs/zh-CN/tokenplan/Token%20Plan/subscription)、[Kimi](https://www.kimi.com/help/membership/membership-pricing)、[Claude](https://claude.com/pricing) 和 [ChatGPT Business](https://help.openai.com/en/articles/8792536-managing-billing-and-seats-in-chatgpt-business) 的部分或全部套餐有年价。[火山方舟 Coding Plan](https://docs.volcengine.com/docs/ark/model-pricing?lang=zh) 另列季价。
@@ -56,9 +72,9 @@
 - [GitHub Copilot](https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing)、[Kiro](https://kiro.dev/pricing/)、[百炼 Token Plan](https://help.aliyun.com/zh/model-studio/token-plan-personal-overview)、[方舟 Agent Plan](https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh) 可填同等工作量的实测 Credits 或文本 AFP。提供基础费和额度核算，不默认购买追加包。
 - [Kimi Code](https://www.kimi.com/help/membership/membership-pricing)、[Claude Code](https://claude.com/pricing)、[Grok Build](https://docs.grok.com/build/agents-window/models-and-pricing)、[ChatGPT 与 Codex](https://learn.chatgpt.com/docs/pricing) 展示使用窗口或相对倍率，支持按实测完成任务数分摊。未公布固定量的套餐不参与额度内最低价推荐。
 
-在「编程开发」中分别选择订阅套餐和按量 API。费用按同一周期显示，两边都包含独立工具费。估算持平点时，固定每月工具次数和额外回传量，只改变每天的提问数。跨模型只能比较金额，模型能力、调用次数和分词可能不同。
+在「编程开发」中分别选择订阅套餐和按量 API。费用按同一周期显示，两边都包含独立工具费。估算持平点时，固定每月工具次数和额外回传量，只改变每天的工作量。跨模型只能比较金额，模型能力、调用次数和分词可能不同。
 
-- [腾讯云](https://cloud.tencent.com/document/product/1823/130092) 与 [阿里云百炼](https://help.aliyun.com/zh/model-studio/coding-plan) 分别核算 5 小时、周、月请求数，以最先触及的上限计算能覆盖的提问数。暂不估算超额后的追加费用。
+- [腾讯云](https://cloud.tencent.com/document/product/1823/130092) 与 [阿里云百炼](https://help.aliyun.com/zh/model-studio/coding-plan) 分别核算 5 小时、周、月请求数，以最先触及的上限计算能覆盖的工作量。暂不估算超额后的追加费用。
 - [小米个人月包](https://mimo.mi.com/docs/zh-CN/tokenplan/Token%20Plan/subscription) 按普通输入、缓存读取和输出计算 Credits，额外回传按普通输入计。默认用 Flash，选择 MiMo V2.6 Pro API 时同时切换到 Pro。北京时间 0–8 点的用量按[夜间规则](https://mimo.mi.com/docs/zh-CN/quick-start/faq/token-plan/Usage%26Quota)乘 0.8。与同款模型对比时，若套餐不足，假设额度用尽后手动切回按量 API，按相同用量结构估算剩余费用。
 - 在 DSH 会话页可用小米、智谱或 OpenCode 套餐模拟符合规则的编程会话。单次会话按占用一个月包估算，周期模式按每月重复同等用量计算。仅凭汇总 Token 无法判断分时请求上限，因此不展示按请求数限制的套餐。
 - 批量 OCR、脚本和后端服务不列入个人编程套餐推荐。所有套餐按对应区域的常规月费计算，不考虑首次购买或已有余额。
