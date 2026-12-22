@@ -61,7 +61,7 @@ const fmt=(n,d=2)=>n.toLocaleString('zh-CN',{maximumFractionDigits:d})
 const pct=n=>Number((n*100).toFixed(2))
 export const price=(n,s)=>n===null?'—':(s.currency==='CNY'?'¥':'$')+n.toLocaleString('zh-CN',{maximumFractionDigits:n>=10?2:n>=.01?4:7,minimumFractionDigits:2})
 export const volume=n=>n===null?'待填账单':n>=1e8?fmt(n/1e8,4)+' 亿':n>=1e4?fmt(n/1e4,3)+' 万':fmt(n)
-const quota=(n,row)=>volume(n)+({points:' 积分',go:' 美元额度'}[row.type]||' Credits')
+const quota=(n,row)=>row.q.measured?fmt(n/row.q.total*100)+'% 月均额度':volume(n)+({points:' 积分',go:' 美元额度'}[row.type]||' Credits')
 function basis(row,s){
   if(!s.week)return row.type==='points'?'30 天折算':'月额度'
   return row.q.caps[1]?'周额度':s.singleWeek?'可用月额':'周预算'
@@ -73,7 +73,7 @@ export function tokenLine(row,s,items,compact=false){
   const count=`${volume(r.tokens)}${r.tokens===null?'':' Token'}`
   if(!compact)return `<div class="tokenLine">${s.week?'周':'月'}用 ${s.fill}% · ${count}<br>${unit} / 百万 · 裸 API 共 ${cost(r.apiCost)}</div>`
   return `<div class="tokenLineRow">
-    <div><b>${row.name}</b><small>月均 ${cost(row.monthly)} · ${basis(row,s)} ${quota(r.budget,row)}</small></div>
+    <div><b>${row.name}</b>${row.q.measured?'<small>'+row.q.method+' · '+(row.q.modelName||'')+'</small>':''}<small>月均 ${cost(row.monthly)} · ${basis(row,s)} ${quota(r.budget,row)}</small></div>
     <div><span>${s.week?'周':'月'}用量</span>${count}<small>${quota(r.used,row)}</small></div>
     <div><span>套餐 / 百万</span>${unit}<small>用满 ${cost(r.full)}</small></div>
     <div><span>裸 API 总价</span><strong>${cost(r.apiCost)}</strong><small>${r.apiCost===null?'仅按样本估算':cost(r.apiUnit)+' / 百万'}</small></div>
@@ -140,7 +140,7 @@ export function usageControls(root,id,update){
       (rows.some(x=>x.type==='points')?'智谱与 Z.ai 按周刷新，月均按 30 天折算。':'')+
       (s.week&&rows.some(x=>x.type==='go')?'OpenCode 单周上限为月额的 50%，每周都用满会提前耗尽月额。':'')
     if(s.entry===2&&id==='tokenFill'&&s.week&&rows[0].q.caps[1]){
-      $('.tokenExplain').textContent='按套餐实际周上限计算。'+(rows[0].type==='go'?'每周最多使用月额度的 50%，仍受月总额限制。':'短时集中使用还受 5 小时上限限制。')
+      $('.tokenExplain').textContent=(rows[0].q.measured?'按估算周额度计算。':'按套餐周上限计算。')+(rows[0].type==='go'?'每周最多使用月额度的 50%，仍受月总额限制。':rows[0].q.caps[0]?'集中使用还受 5 小时上限限制。':'')
     }
     $('.tokenMix').hidden=!convertible
     $('.sample').hidden=!sample

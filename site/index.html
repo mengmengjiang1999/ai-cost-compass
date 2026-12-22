@@ -34,6 +34,12 @@
         <p id="manualTip" class="tip"></p>
       </div>
       <div id="habitCache"></div>
+      <details id="cacheStudy" class="tip" hidden>
+        <summary>编程命中率的依据</summary>
+        <p>命中率 = 缓存读取 Token ÷ 全部输入 Token。输入包含新增内容、缓存写入与读取，分母不含输出。按所有调用的 Token 数汇总。</p>
+        <p><a href="https://arxiv.org/html/2606.30560#S7" target="_blank" rel="noopener">TraceLab 表 11</a> 统计了 43 名开发者使用 Claude Code 和 Codex 的约 35.7 万步调用。本站将用户发起的步骤（84.4%）用于同会话小改，整体（95.7%）用于常规开发，工具返回后的步骤（97.5%）用于连续调试。研究按步骤分类，三档场景和输入规模由本站设定。</p>
+        <p><a href="https://www.requesty.ai/blog/claude-code-prompt-caching" target="_blank" rel="noopener">Requesty 的 10 月样本</a>中，Claude Code 为 85.22%，Cline 为 96%。单次补全、新会话、频繁切模型或长时间停顿可能低很多。纯冷启动可设为 0%，有账单时优先用实测。</p>
+      </details>
       <div id="timeParams"></div><div id="reversePeak" class="ocr-fields" hidden></div>
       <div id="sliders"></div>
       <div id="ocrPanel" hidden>

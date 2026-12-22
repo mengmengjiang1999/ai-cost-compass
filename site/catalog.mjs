@@ -1,3 +1,4 @@
+import {team} from './equivalent.mjs'
 import {profile} from './workloads.mjs'
 import {grants,isChatGPT} from './chatgpt.mjs'
 import {availableTerms,effective,isApi,meters} from './subscriptions.mjs'
@@ -21,7 +22,7 @@ export function tierRows(db,state,goModel,miModel=state.compareApi,glmModel=stat
   }
   // Keep a common workload while allowing each family its own model.
   const simulate=s=>{
-    const compute=(items,compareApi)=>estimate({...s,compareApi},items,db.tools)
+    const compute=(items,compareApi)=>estimate({...s,compareApi},items,db.tools,db.items)
     return [...compute(plans.filter(x=>!['go','credit','points'].includes(x.kind)),s.compareApi),
       ...compute(plans.filter(x=>x.kind==='credit'),miModel),
       ...compute(plans.filter(x=>x.kind==='points'),glmModel),
@@ -36,7 +37,7 @@ export function tierRows(db,state,goModel,miModel=state.compareApi,glmModel=stat
     const {term,total,monthly:fee,saved}=row.bill
     return {...row,available,fx,term,basic:total*fx,monthly:fee*fx,saved:saved*fx,
       usagePercent:available&&row.used!==undefined?100*row.used/row.q.total:null,
-      fits:available&&!row.uncertain&&!row.reason}
+      fits:available&&!team(item)&&!row.uncertain&&!row.reason}
   })
 }
 
@@ -123,7 +124,7 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
     $('#loadSummary').textContent=(s.entry===1?'沿用手填 Token，窗口限制需核对':s.entry===2?'各档分别按所选比例试算':s.scene==='code'?`每天 ${s.asks} ${s.pace?'开发小时':'项任务'} · 每月 ${s.days} 天 · 每单位 ${s.calls} 次调用`:s.scene==='dsh'?'沿用 DSH 会话总量，窗口限制需核对':'仅比较订阅价格与标称额度')+' · 调整用量与实测值'
     $('#guideTip').textContent=(only?'以第一个勾选的套餐为基准，差价按整个周期计算。':'勾选不同厂商或档位可放在一起比较。差价默认与同系列上一档比较。')+' 1 美元 ≈ '+s.rate+' 元。'
     if(compact)$('#guideTip').textContent='单价按每百万 Token 计算，仅含模型用量。API 按同模型直购价，未列缓存价按普通输入算。1 美元 ≈ '+s.rate+' 元。'
-    const groups=compact?['miplan','atp','big','zplan','go']:only?['picked']:order.filter(id=>visible.some(x=>family(x)===id))
+    const groups=compact?order.filter(id=>visible.some(x=>family(x)===id)):only?['picked']:order.filter(id=>visible.some(x=>family(x)===id))
     $('#guideList').innerHTML=groups.map(id=>{
       const group=only?visible:visible.filter(x=>family(x)===id)
       const sources=[...new Set(group.map(x=>x.source))]
@@ -132,7 +133,7 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
       const heading=only?'已选 '+group.length+' 档':title(id)
       if(compact){
         const {q}=group[0]
-        const model=q.modelName||'按上方百炼账单样本换算'
+        const model=q.measured?'动态额度 · 详见各档':q.modelName||'按上方百炼账单样本换算'
         const timing=id==='miplan'?'夜间 '+s.night+'%':q.sale?'Flash 限时半价':q.model?.startsWith('glm')&&id!=='go'?'高峰 '+s.glmPeak+'%':q.model?.startsWith('ds')?'高峰 '+s.peak+'%':''
         return `<section class="guideGroup"><div class="guideTitle">${logo(group[0])}<strong>${heading}</strong><span>${model} ${timing}</span></div>
           ${group.map(x=>tokenLine(x,s,db.items,true)).join('')}
@@ -142,7 +143,7 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
       const cards=group.map((x,i)=>{
         const base=i?group[only?0:i-1]:null
         const {q}=x
-        const mult=base&&family(x)===family(base)?(q.total&&base.q.total?q.total/base.q.total:x.relative&&base.relative?x.relative/base.relative:null):null
+        const mult=base&&family(x)===family(base)?(!q.measured&&q.total&&base.q.total?q.total/base.q.total:x.relative&&base.relative?x.relative/base.relative:null):null
         const diff=base?signed(x.basic-base.basic):only?'比较基准':'起始档'
         const quotaDiff=mult?' · 额度 '+fmt(mult)+' 倍':''
         const native=n=>money(n,x.currency)
@@ -151,24 +152,24 @@ export function planGuide({db,state,show,source,logo,choose,openChat,initial}){
         const priceText=['月付 '+native(x.prices[0]),...schedules].join(' · ')
         const method=labels[x.term]+(s.months>x.term?' × '+s.months/x.term:'')
         const usage=x.usagePercent===null?'':(x.type==='points'?'30 天折算':'预计用掉')+' '+fmt(x.usagePercent)+'%'
-        const status=!x.available?'仅列标价':x.reason?'超出'+x.reason+'额度':x.uncertain?'额度待确认':'预计够用'
+        const status=team(x)?'按席计费':!x.available?'仅列标价':x.reason?'超出'+x.reason+'额度':x.uncertain?'额度待确认':'预计够用'
         const active=x.fits&&x.cost===lowest&&group.length>1
         const per=n=>n>0?cash(effective(x.monthly,q,n)):'—'
-        let units=q.total?`<div class="unitPrices">${[25,percent,100].map((n,j)=>`<div${j===1?' class="scenario"':''}><small>用 ${n}%</small>${per(n)}</div>`).join('')}</div><small>每${q.label}成本${x.usagePercent>0&&x.fits?' · 当前 '+per(x.usagePercent):''}</small>`:`<small>${x.note}</small>${credit[x.id]?'<small>可申请 API 赠额上限 $'+credit[x.id]+' / 月</small>':''}`
-        if(x.relative){
+        let units=q.measured?'<small>'+q.method+' · 可在同量对比中调整</small>':q.total?`<div class="unitPrices">${[25,percent,100].map((n,j)=>`<div${j===1?' class="scenario"':''}><small>用 ${n}%</small>${per(n)}</div>`).join('')}</div><small>每${q.label}成本${x.usagePercent>0&&x.fits?' · 当前 '+per(x.usagePercent):''}</small>`:`<small>${x.note}</small>${credit[x.id]?'<small>可申请 API 赠额上限 $'+credit[x.id]+' / 月</small>':''}`
+        if(x.relative&&!q.measured){
           const baseName={kim:'Go 的 Agent',pro:'Pro 的每周',grok:'Plus 的每周'}[x.source]
           const relativeCost=p=>p?cash(x.monthly/(x.relative*p/100)):'—'
           units='<div class="unitPrices">'+[25,percent,100].map((n,j)=>'<div'+(j===1?' class="scenario"':'')+'><small>用 '+n+'%</small>'+relativeCost(n)+'</div>').join('')+'</div><small>每 1 倍基准额度的月费 · 以 '+baseName+'额度为基准</small>'
         }
         const terms=x.type==='credit'&&x.term===12?quantity(q.total*12,'Credits')+' / 年':q.terms
-        const amount=x.used===undefined||!x.available?'':quantity(x.used,unit(x))+' / 月'
+        const amount=q.measured||x.used===undefined||!x.available?'':quantity(x.used,unit(x))+' / 月'
         const taskFee=s.actualTasks?'按 '+s.actualTasks+' 项/月分摊 '+cash(x.monthly/s.actualTasks)+' / 项':
           x.fits&&!s.entry&&s.scene==='code'?(s.pace?'每开发小时 ':'每项任务 ' )+cash(x.monthly/(s.asks*s.days)):''
         const capacity=x.available&&!s.entry&&s.scene==='code'&&x.capacity!==null?' · 约 '+fmt(Math.floor(x.capacity+1e-9))+(s.pace?' 小时/天':' 项/天'):''
         return `<div class="guideRow tierRow" data-id="${x.id}">
           <div class="tierName"><label><input type="checkbox" data-pick="${x.id}" ${selected.has(x.id)?'checked':''}>${only?logo(x):''}${x.name}</label>
             <small>${terms}</small>
-            <small>${q.modelName||''} ${amount}${capacity}</small>
+            <small>${q.modelName||''} ${q.measured?q.method:amount}${capacity}</small>
             <span class="tierStatus ${x.reason?'warn':x.fits?'fits':''}">${active?'额度内最低 · ':''}${status}${usage?' · '+usage:''}</span>
           </div>
           <div class="tierPrice"><strong>${cash(x.cost)}</strong> <small>${method} · ${cash(x.monthly)}/月</small>

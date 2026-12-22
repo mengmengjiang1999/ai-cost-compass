@@ -15,23 +15,34 @@
 点开任意一行可查看单价、费用拆分、额度或价格分界点。默认 1 美元折合 7 元，仅为示例。
 
 - 标准文本 API 按未缓存输入、缓存读取、输出三项相加。DeepSeek 会加权分时单价。已填写的工具费另计，未计入额外缓存写入费、存储、税费和试用优惠。没有缓存价的项目按原价估算。
-- Coding Plan 限编程场景。每天均匀分布调用，最忙一周假设最多连续使用 7 天。超额套餐在排行榜中只展示基础费用。个人订阅限额动态变化，不能等价换算成 API Token。
+- Coding Plan 限编程场景。每天均匀分布调用，最忙一周假设最多连续使用 7 天。超额套餐在排行榜中只展示基础费用。个人订阅额度随账号和使用方式变化，社区估值只用于预算。
 - 默认按月累计。选择季度、半年或全年后，可勾选「优先优惠预付」。分界点只比较金额，不保证模型等价、同一任务耗用相同或套餐足够。
 - 官方链接和每个来源的核验日期见网页「价格数据」及 [prices.json](site/prices.json)。只收录部分付费方案。
 
 ## 任务强度与缓存
 
-编程按开发小时估计，其他场景分别按对话、文章、任务、课题、文档或 PDF 页数估计。每种场景有轻量、常规、高强度三档。DSH 沿用实测账单。强度和缓存值是可编辑的情景假设，没有使用用户日志或厂商平均值。多轮任务假设会重复使用较长的上下文。缓存命中率的分母为输入 Token，实际会受前缀复用、有效期和模型影响。
+编程按开发小时估计，其他场景分别按对话、文章、任务、课题、文档或 PDF 页数估计。每种场景有轻量、常规、高强度三档。DSH 沿用实测账单。强度和缓存值是可编辑的情景假设，本站不采集个人日志。多轮任务假设会重复使用较长的上下文。缓存命中率的分母为输入 Token，实际会受前缀复用、有效期和模型影响。
 
-[预设参数](site/workloads.mjs)中编程的轻量、常规、高强度分别按 12、40、80 次调用/小时和 20%、40%、80% 命中率演示。每次切换强度会带入该档初值。PDF 视觉转写和文本提取分别设置命中率。直接填 Token 时保留手填数字，场景只作标注。
+[TraceLab 表 11](https://arxiv.org/html/2606.30560#S7)按 Token 加权统计 43 位开发者使用 Claude Code 和 Codex 的 357,161 步调用。[编程预设](site/workloads.mjs)把三种统计口径映射到三个示例，实际任务会混合多种步骤。每小时调用数与输入量为本站假设。
+
+| 场景 | 统计参考 | 默认命中率 | 调用/小时 | 输入 Token/次 |
+| --- | --- | ---: | ---: | ---: |
+| 同会话交互小改 | 用户发起的步骤 | 84.4% | 12 | 8,000 |
+| 常规功能开发 | 所有步骤 | 95.7% | 40 | 48,000 |
+| 连续跨文件调试 | 工具返回后的步骤 | 97.5% | 80 | 96,000 |
+
+[Requesty 的另一组样本](https://www.requesty.ai/blog/claude-code-prompt-caching)中 Claude Code 为 85.22%，Cline 为 96%。输入命中率 = 缓存读取 ÷（未缓存输入 + 缓存写入 + 缓存读取）。各项须互斥。独立新会话可从 0% 试算。每次切换强度会带入该档初值。PDF 视觉转写和文本提取分别设置命中率。直接填 Token 时保留手填数字，场景只作标注。
 
 ## 同一批 Token 换套餐
 
 [打开同量比价](https://mengmengjiang1999.github.io/ai-cost-compass/?entry=2&comparePlan=miplan0&fill=50)。在套餐换算中向下查看同量对比，或在编程和手填页点「用这批 Token 比较其他套餐」。保留未命中输入、缓存读取和输出三项，按目标模型的扣费规则计算。按月均订阅费推荐预计够用的最低个人档位。按席方案单列，未校准、超额或不支持模型的档位不参加推荐。模型能力、实际分词和短时峰值可能不同。
 
-- 以月度用量的 7/30 估计一周，按所填每周天数与每日小时估计活跃时段。持续每周使用乘 30/7 检查月上限。仅用一周时月用量等于本周用量。分别计算 5 小时、周、月消耗占比，突出最高一项。请求型套餐需填写每次模型请求的平均总 Token。
-- [Kimi Code](https://www.kimi.com/help/membership/membership-pricing)新版 Plus 及以上按月度共享池校准。滚动 5 小时限制另查。不同档位单独校准，避免把 Agent 倍率用作编程保证。API 对照采用 [Kimi 的公开费率](https://platform.kimi.com/docs/pricing/chat)。
-- [ChatGPT 与 Codex](https://learn.chatgpt.com/docs/pricing)、[Claude Code](https://claude.com/pricing) 和 [Google Antigravity](https://antigravity.google/docs/plans/) 的动态额度用同模型实测周用量校准。例如 100 万 Token 让额度从 80% 降至 70%，填写 1000000 和 10。Claude 个人版可按周倍率估算其他档。Codex 标准速度付费积分独立显示。Google AI 使用[美区价格](https://gemini.google/subscriptions/)，Ultra 档位名称里的 5x 和 20x 不用于推算编码用量。
+- 按开发习惯估计时沿用每天时长和每月天数。其余以月度用量的 7/30 估计一周，按所填每周天数与每日小时估计活跃时段。持续每周使用乘 30/7 检查月上限。仅用一周时月用量等于本周用量。分别计算 5 小时、周、月消耗占比，突出最高一项。请求型套餐需填写每次模型请求的平均总 Token。
+- 默认启用[社区额度估值](site/benchmarks.mjs)，数据为 2026 年 12 月调研快照。每日任务核对官方价格，社区样本需单独复查。在同量对比中可关闭估值，或点「调整额度」修改某档总量与消耗比例。例如 100 万 Token 让余额从 80% 降至 70%，填 1000000 和 10。手填样本优先，仅按所填周期线性外推。Claude 个人版按已公布的周倍率联动，直接填写本档可单独覆盖。
+- [Codex](https://wokey.ai/codex-usage-limits?lang=zh) 的 Plus、Pro 100、Pro 200 周 API 等值约为 $82、$988、$1,180。[Pro 500](https://www.inventivehq.com/blog/codex-subscription-usage-measured) 暂用第三方推算 $1,640。[Go 单人样本](https://www.reddit.com/r/codex/comments/1ws8kyv/chatgpt_go_codex_i_hit_my_monthly_limit_after/)约 950 万总 Token/月，Free 借用同值，二者可信度低。Codex 付费积分单列。
+- [Claude Code](https://wokey.ai/claude-usage-limits) 的 Pro、Max、Ultra 周 API 等值约 $213、$785、$2,045。Claude 和 Codex 的美元等值用当前所选模型的普通输入、缓存读取与输出价加权折回 Token。实际额度对各模型和缓存的权重可能不同。
+- [Antigravity](https://codingplan.fyi/articles/quota_tests/google-ai/) 按 Helium、95% 输入命中和 0.5% 输出的基准折算。Free 约 1,366 万、Pro 约 6.56 亿 Token/周。AI Plus 借用免费档，Ultra 按 Pro 的 5 倍、20 倍模拟，Carbon 扣量倍率更高。
+- [Kimi Code](https://wokey.ai/kimi-code-limits?lang=zh) 以 Max 每百万普通输入、缓存读取、输出分别消耗 5 小时额度的 8.5%、近 0%、82% 为基准，每月约 12.5 个窗口。Pro 取 Max 的 27.8%，Plus、Ultra 借用 Agent 相对倍率。网页端等其他共享消耗会减少可用量。
 - [Copilot 价目表](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing)按手选模型短上下文价格及每 0.01 美元 1 AI Credit 估算，另核对[各档可用模型](https://docs.github.com/en/copilot/reference/ai-models/supported-models)。不含自动路由折扣与缓存写入附加费。
 - 校准样本在本地计算，分享网址会带上数字。变更模型、输入结构或任务性质时请重新校准。月度或周额度校准不代表能通过更短的使用窗口。
 
@@ -70,7 +81,7 @@
 - [智谱](https://bigmodel.cn/glm-coding) 和 [Z.ai](https://z.ai/subscribe) 分区报价。按[官方积分规则](https://docs.bigmodel.cn/cn/coding-plan/overview)分别计算普通输入、缓存和输出，独立估计高峰占比和 MCP 次数。默认常规费率，限时 Flash 模拟仅限活动期内的单月任务。周上限乘 30/7 只用于展示长期成本，实际检查 5 小时和每周两道限制。右侧 GLM 按量价来自 Z.ai 国际站。
 - [OpenCode Go](https://opencode.ai/console/go) 按所选模型的内部费率计算消耗，每个模型的上限假设全月只用该模型。实际混用时，各模型消耗除以各自上限后相加，受[共享窗口](https://opencode.ai/docs/console/go/)约束。右侧 API 比较厂商直购，未模拟 OpenCode 余额续用手续费。
 - [GitHub Copilot](https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing)、[Kiro](https://kiro.dev/pricing/)、[百炼 Token Plan](https://help.aliyun.com/zh/model-studio/token-plan-personal-overview)、[方舟 Agent Plan](https://docs.volcengine.com/docs/ark/agent-plan-personal-plan-overview?lang=zh) 可填同等工作量的实测 Credits 或文本 AFP。提供基础费和额度核算，不默认购买追加包。
-- [Kimi Code](https://www.kimi.com/help/membership/membership-pricing)、[Claude Code](https://claude.com/pricing)、[Grok Build](https://docs.grok.com/build/agents-window/models-and-pricing)、[ChatGPT 与 Codex](https://learn.chatgpt.com/docs/pricing) 展示使用窗口或相对倍率，支持按实测完成任务数分摊。未公布固定量的套餐不参与额度内最低价推荐。
+- [Kimi Code](https://www.kimi.com/help/membership/membership-pricing)、[Claude Code](https://claude.com/pricing)、[Grok Build](https://docs.grok.com/build/agents-window/models-and-pricing)、[ChatGPT 与 Codex](https://learn.chatgpt.com/docs/pricing) 展示使用窗口或相对倍率，支持按实测完成任务数分摊。具有社区或个人样本的动态档位参与估算排名。
 
 在「编程开发」中分别选择订阅套餐和按量 API。费用按同一周期显示，两边都包含独立工具费。估算持平点时，固定每月工具次数和额外回传量，只改变每天的工作量。跨模型只能比较金额，模型能力、调用次数和分词可能不同。
 

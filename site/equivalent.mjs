@@ -1,9 +1,10 @@
+import {benchmark} from './benchmarks.mjs'
 import {allowance,billing,isApi} from './subscriptions.mjs'
 
 export const families={miplan:'小米 MiMo',big:'智谱 GLM',zplan:'Z.ai',go:'OpenCode',cop:'GitHub Copilot',plus:'ChatGPT · Codex',pro:'Claude Code',google:'Gemini · Antigravity',kim:'Kimi Code',atp:'百炼 Token Plan',tx:'腾讯云',ali:'百炼 Coding Plan',ark:'方舟 Coding Plan',afp:'方舟 Agent Plan',kiro:'Kiro',grok:'Grok Build',obiz:'ChatGPT Business',cteam:'Claude Team'}
 export const family=x=>x.source==='opro'?'plus':x.source
 export const isPlan=x=>x.kind!=='ocr'&&!isApi(x)
-export const weekly=x=>['plus','obiz','pro','cteam','google','grok'].includes(family(x))
+export const weekly=x=>!['free0','chatgo0'].includes(x.id)&&['plus','obiz','pro','cteam','google','grok'].includes(family(x))
 export const needsSample=x=>!x.kind&&x.prices.length===1||x.kind==='dynamic'||['afp','kiro'].includes(x.source)
 export const team=x=>['obiz','cteam'].includes(x.source)
 export function sampleMap(text=''){
@@ -57,26 +58,46 @@ export function pricedQuota(item,s,items,rates=[]){
  }
  if(!needsSample(item))return q
  const sample=calibration(item,s,items)
+ const estimate=!sample&&s.benchmarks?benchmark(item,api):null
  const period=weekly(item)
  const total=period?100*30/7:100
  const cost=sample?100/sample.tokens:null
- return {...q,total,caps:period?[null,100,null]:[null,null,100],measured:true,
-   method:sample?.method,model:api?.id,modelName:api?.name,scale:1,rates:sample?[cost,cost,cost]:null}
+ const short=estimate?.short??null
+ return {...q,total,size:1,label:period?' 1% 周额度':' 1% 月额度',caps:period?[short,100,null]:[short,null,100],measured:true,
+   method:sample?.method||estimate?.method,estimate,model:api?.id,modelName:api?.name,
+   scale:sample?1:1e-6,rates:sample?[cost,cost,cost]:estimate?.rates||null}
+}
+
+export function targetModel(item,s,origin,rates){
+ const f=family(item)
+ const allowed=sourceModels(item,rates)
+ const model=origin&&family(origin)===f?origin.q.model:null
+ const preferred=({plus:s.altGpt,obiz:s.altGpt,pro:s.altClaude,cteam:s.altClaude,
+   kim:s.altKimi,google:s.altGemini,cop:s.altCop})[f]
+ if(f==='cop')return model||preferred
+ if(preferred)return allowed.includes(model)?model:allowed.includes(preferred)?preferred:allowed[0]
+ if(origin?.q.model&&(item.source===origin.source||['big','zplan'].includes(item.source)&&origin.type==='points'))return origin.q.model
+ return ({credit:s.altMi,points:s.altGlm,go:s.altGo})[item.kind]
+}
+
+export function loadWeights(s){
+ if(s.entry===0&&s.scene==='code'){
+   return [Math.min(1,5/s.hours)/s.days,Math.min(s.days,7)/s.days,1]
+ }
+ const week=s.entry===2&&s.week
+ const weeklyLoad=week?1:7/30
+ return [weeklyLoad*Math.min(1,5/s.loadHours)/s.loadDays,weeklyLoad,week&&!s.singleWeek?30/7:1]
 }
 
 const units={credit:'Credits',go:'美元额度',points:'积分',meter:'AI Credits'}
 export function sameLoad(s,db,quote){
  const {result:r,input,hit,out,row:origin}=quote
  if(r.tokens===null)return []
- const weeklyLoad=s.week?1:7/30
- const monthlyLoad=s.week&&!s.singleWeek?30/7:1
- const weights=[weeklyLoad*Math.min(1,5/s.loadHours)/s.loadDays,weeklyLoad,monthlyLoad]
+ const weights=loadWeights(s)
  const counts=[input*(1-hit),input*hit,r.tokens*out]
  const charge=(rates,scale)=>rates.reduce((a,v,i)=>a+counts[i]*v,0)*scale
- const models={credit:s.altMi,points:s.altGlm,go:s.altGo}
  const rows=db.items.filter(isPlan).map(item=>{
-   const own=!!origin.q.model&&item.source===origin.source||['big','zplan'].includes(item.source)&&origin.type==='points'
-   const model=own?origin.q.model:item.source==='cop'?s.altCop:models[item.kind]
+   const model=targetModel(item,s,origin,db.rates)
    const state={...s,compareApi:model||s.compareApi}
    const q=pricedQuota(item,state,db.items,db.rates)
    const f=family(item)
@@ -87,7 +108,6 @@ export function sameLoad(s,db,quote){
    const row={item,f,monthly,seat,bill,q,model:q.modelName,current:item.id===origin.id,windows:[],fits:false,
      unit:q.measured?'%':units[item.kind]||'次请求',basis:q.method||'按扣费规则'}
    if(f==='plus'||f==='obiz'){
-     const model=['free0','chatgo0'].includes(item.id)?'gpt3':origin.q.model?.startsWith('gpt')?origin.q.model:s.altGpt
      const rule=db.rates.find(x=>x.source==='crate'&&x.model===model)
      if(rule)row.creditNote=rule.name+' · 折合 '+Number(charge(rule.prices,1e-6).toFixed(3))+' 付费积分'
    }
@@ -104,6 +124,7 @@ export function sameLoad(s,db,quote){
      row.used=Math.ceil(r.tokens/s.requestSize)
      row.basis='按请求均量'
    }else return {...row,reason:'额度未知'}
+   if(q.estimate&&r.tokens>0&&!row.used)return {...row,reason:'该比例无法估算扣量'}
    q.caps.forEach((cap,i)=>{
      if(!cap)return
      let used=row.used*weights[i]

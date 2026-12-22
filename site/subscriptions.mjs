@@ -67,18 +67,18 @@ export function billing(item,months=1,prepay=false){
   return {term,upfront,total,monthly:total/months,saved:full-total}
 }
 
-export function subscription(s,u,item,factor,extra){
+export function subscription(s,u,item,factor,extra,calibrated,distribution){
   const type=item.kind||(item.prices.length===4?'calls':'dynamic')
   const session=s.scene==='dsh'
   if(s.scene==='agent'||(s.scene!=='code'&&!session&&type!=='dynamic'))return null
-  if(session&&!['credit','points','go'].includes(type))return null
+  if(session&&!calibrated&&!['credit','points','go'].includes(type))return null
   const months=s.months||1
   const bill=billing(item,months,s.prepay)
   const original=bill.total
-  const q=allowance(item,s)
+  const q=calibrated||allowance(item,s)
   const row={...item,kind:'sub',type,bill,original,cost:original*factor,q,model:q.model,
     reason:'',quota:[],capacity:null,uncertain:false}
-  if(type==='dynamic'||(type==='meter'&&!s[item.source]))return {...row,uncertain:true}
+  if(type==='dynamic'&&!calibrated||(type==='meter'&&!s[item.source]))return {...row,uncertain:true}
   if(type==='calls'){
     row.used=u.windows[2]
     row.capacity=Math.min(q.caps[0]*Math.max(1,s.hours/5),q.caps[1]/Math.min(s.days,7),q.caps[2]/s.days)/s.calls
@@ -90,9 +90,10 @@ export function subscription(s,u,item,factor,extra){
     row.base=((u.input-cached)*input+cached*hit+u.output*out)*q.scale/months
     row.fixed=extra*input*q.scale/months+(type==='points'?s.mcp*1.2:0)
     row.used=row.base+row.fixed
+    if(q.estimate&&!row.used&&u.input+u.output)row.uncertain=true
   }
   const labels=['5 小时','周','月']
-  const weights=session?[null,null,1]:[Math.min(1,5/s.hours)/s.days,Math.min(s.days,7)/s.days,1]
+  const weights=distribution||(session?[null,null,1]:[Math.min(1,5/s.hours)/s.days,Math.min(s.days,7)/s.days,1])
   let ceiling=Infinity
   q.caps.forEach((cap,i)=>{
     if(!cap||weights[i]===null)return
@@ -100,7 +101,7 @@ export function subscription(s,u,item,factor,extra){
     const used=type==='calls'?u.windows[i]:row.used*weights[i]
     row.quota.push({cap,used,label:labels[i]})
   })
-  if(session&&type!=='credit'){
+  if(session&&!calibrated&&type!=='credit'){
     row.uncertain=true
     if(type==='points')row.quota.push({cap:q.total,used:row.used,label:'30 天参考'})
   }else if(row.base>0)row.capacity=Math.max(0,ceiling-row.fixed)/row.base*(session?1:s.asks)

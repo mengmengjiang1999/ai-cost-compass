@@ -1,8 +1,8 @@
-import {sampleMap} from './equivalent.mjs'
+import {sampleMap,targetModel,sourceModels,pricedQuota,needsSample,loadWeights} from './equivalent.mjs'
 import {profile} from './workloads.mjs'
 import {subscription,isApi} from './subscriptions.mjs'
 export const scenes = {
-  code: {label:'编程开发', calls:8, input:6000, output:800, cache:40},
+  code: {label:'编程开发', calls:8, input:6000, output:800, cache:profile('code').cache},
   chat: {label:'日常对话', calls:1, input:800, output:400, cache:0},
   write:{label:'写作翻译', calls:1, input:3000, output:1800, cache:0},
   agent:{label:'自动化任务', calls:15, input:8000, output:1200, cache:50},
@@ -12,7 +12,7 @@ export const scenes = {
   dsh:{label:'DSH 会话', months:0}
 }
 export const limits = {
-  withPlans:[0,1],loadDays:[1,7],loadHours:[1,24],requestSize:[0,1e9],pace:[0,3],entry:[0,2],split:[0,1],fromDirect:[0,1],rawTotal:[0,3e12],rawHit:[0,100],rawOut:[0,100],
+  benchmarks:[0,1],withPlans:[0,1],loadDays:[1,7],loadHours:[1,24],requestSize:[0,1e9],pace:[0,3],entry:[0,2],split:[0,1],fromDirect:[0,1],rawTotal:[0,3e12],rawHit:[0,100],rawOut:[0,100],
   rawInput:[0,1e12],rawCached:[0,1e12],rawOutput:[0,1e12],
   fill:[0,100],week:[0,1],singleWeek:[0,1],customMix:[0,1],outPct:[0,100],hitPct:[0,100],sampleCredits:[0,1e9],sampleTokens:[0,1e12],
   prepay:[0,1], actualTasks:[0,1e8], glmPeak:[0,100], mcp:[0,1e8], promo:[0,1], cop:[0,1e8], kiro:[0,1e8], atp:[0,1e8], afp:[0,1e8],
@@ -30,10 +30,10 @@ export function preset(scene) {
   return {scene,...values}
 }
 export const defaults = {...preset('code'),
-  samples:'',altMi:'mi1',altGlm:'glm1',altGo:'ds0',altCop:'anth8',altGpt:'gpt5',
-  withPlans:0,loadDays:7,loadHours:6,requestSize:0,pace:0,entry:0,split:0,fromDirect:0,rawTotal:1000000,rawHit:40,rawOut:10,
-  rawInput:540000,rawCached:360000,rawOutput:100000,
-  fill:50,week:0,singleWeek:0,customMix:0,outPct:10,hitPct:40,sampleCredits:0,sampleTokens:0,
+  samples:'',benchmarks:1,altMi:'mi1',altGlm:'glm1',altGo:'ds0',altCop:'anth8',altGpt:'gpt5',altClaude:'anth8',altGemini:'gem12',altKimi:'km1',
+  withPlans:0,loadDays:7,loadHours:6,requestSize:0,pace:0,entry:0,split:0,fromDirect:0,rawTotal:1000000,rawHit:profile('code').cache,rawOut:10,
+  rawInput:38700,rawCached:861300,rawOutput:100000,
+  fill:50,week:0,singleWeek:0,customMix:0,outPct:10,hitPct:profile('code').cache,sampleCredits:0,sampleTokens:0,
   prepay:0, actualTasks:0, glmPeak:40, mcp:0, promo:0, cop:0, kiro:0, atp:0, afp:0,
   night:0, compareApi:'mi1', comparePlan:'miplan0', misses:1000000, hits:99000000, generated:250000, localCalls:0, replyTokens:0,
   searches:0, fetches:0, zsearch:0, customCalls:0, perThousand:16,
@@ -60,7 +60,7 @@ export function readParams(search) {
   }
   const samples=sampleMap(params.get('samples')||'')
   state.samples=[...samples].map(([k,v])=>[k,v.count,v.percent].join(':')).join(',')
-  const options={altMi:['mi1','mi2'],altGlm:['glm1','glm3'],altGo:['ds0','ds1','mi1','mi2','glm1','glm3','gpt3','anth7','qw2'],altCop:['gpt3','gpt4','gpt5','gpt6','anth7','anth8','anth9','gem10','gem11','gem12'],altGpt:['gpt3','gpt4','gpt5','gpt6']}
+  const options={altClaude:['anth7','anth8','anth9'],altGemini:['gem10','gem11','gem12','gem13'],altKimi:['km1','km2'],altMi:['mi1','mi2'],altGlm:['glm1','glm3'],altGo:['ds0','ds1','mi1','mi2','glm1','glm3','gpt3','anth7','qw2'],altCop:['gpt3','gpt4','gpt5','gpt6','anth7','anth8','anth9','gem10','gem11','gem12'],altGpt:['gpt3','gpt4','gpt5','gpt6']}
   for(const [key,ids] of Object.entries(options))if(ids.includes(params.get(key)))state[key]=params.get(key)
   if(params.get('currency')==='USD') state.currency='USD'
   if(['1','3','6','12'].includes(params.get('months'))) state.months=Number(params.get('months'))
@@ -160,9 +160,9 @@ export function toolUsage(s,tools){
   return {lines,extra,fee:lines.reduce((v,x)=>v+x.fee,0)}
 }
 
-export function estimate(s,items,tools=[]) {
+export function estimate(s,items,tools=[],catalog=items) {
   const {extra,fee}=toolUsage(s,tools)
-  const rows=baseEstimate(s,items,extra)
+  const rows=baseEstimate(s,items,extra,catalog)
   return rows.map(x=>{
     const model=x.read||x
     const extraCost=model.rates?extra*model.rates[0]*exchange(model,s)/1e6:0
@@ -170,16 +170,23 @@ export function estimate(s,items,tools=[]) {
   }).sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)||a.cost-b.cost)
 }
 
-function baseEstimate(s,items,extra) {
+function baseEstimate(s,items,extra,catalog) {
   // Aggregate measurements have no request or short-window history.
   if(s.entry===1)s={...s,scene:'dsh'}
   const u=usage(s)
   if(s.scene==='ocr'&&s.flow)return pairs(s,items,u)
+  const current=catalog.find(x=>x.id===s.comparePlan)
+  const origin=current&&needsSample(current)?{...current,q:{model:sourceModels(current).includes(s.compareApi)?s.compareApi:targetModel(current,s)}}:null
   return items.map(item=>{
     const factor=exchange(item,s)
     if(s.scene==='ocr') return item.kind==='ocr'?ocrCost(s,u,item,factor):null
     if(item.kind==='ocr') return null
     if(isApi(item)) return tokenBill(s,item,u.input,u.output,s.cache,u.cached)
+    if(['code','dsh'].includes(s.scene)&&needsSample(item)&&!['kiro','afp'].includes(item.source)){
+      const model=targetModel(item,s,origin)
+      const q=pricedQuota(item,{...s,compareApi:model},catalog)
+      if(q.rates)return subscription(s,u,item,factor,extra,q,loadWeights(s))
+    }
     return subscription(s,u,item,factor,extra)
   }).filter(Boolean)
 }

@@ -1,7 +1,8 @@
 // Illustrative task shapes, not provider statistics. Calls are per task (per hour for code).
 export const tasks={
  code:{unit:'开发小时',daily:'每天开发',amount:6,levels:[
-   ['补全与小改',12,2500,350,20],['功能开发',40,6000,800,40],['跨文件调试',80,18000,1600,80]]},
+   // TraceLab table 11 groups by step trigger. Task mapping and sizes are scenarios.
+   ['交互小改',12,8000,350,84.4],['功能开发',40,48000,800,95.7],['跨文件调试',80,96000,1600,97.5]]},
  chat:{unit:'段对话',daily:'每天对话',amount:5,levels:[
    ['快速问答',1,600,240,0],['多轮讨论',6,1800,450,20],['长上下文',16,6000,750,55]]},
  write:{unit:'篇',daily:'每天写作',amount:3,levels:[

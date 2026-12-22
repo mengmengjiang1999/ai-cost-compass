@@ -648,3 +648,9 @@ dialog:has(#guideList){width:min(1130px,96vw);max-height:92vh}
 #jumpPlans{margin-left:12px}
 #alternatives{scroll-margin-top:15px}
 #altRows{overscroll-behavior:auto}
+#cacheStudy summary,.evidence a,#cacheStudy a{color:#2859bb;cursor:pointer}
+#cacheStudy p{margin:6px 0}
+.benchToggle{display:flex;justify-content:flex-start;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.benchToggle input{width:16px;height:16px;accent-color:#2859bb}
+.evidence{font-size:12px;line-height:1.65;margin:7px 0;color:#526480}
+.evidence b{color:#28436d}

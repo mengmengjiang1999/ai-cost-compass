@@ -22,7 +22,7 @@ test('峰谷分摊、缓存和汇率',()=>{
  assert.equal(price(api,{peak:0,cache:0}).cost,base.cost/2)
  assert.equal(price(api,{peak:50,cache:0}).cost,base.cost*.75)
  assert.equal(price(api,{cache:100}).parts[0],0)
- assert.equal(price(api,{currency:'USD',rate:7}).cost,price(api).cost/7)
+ near(price(api,{currency:'USD',rate:7}).cost,price(api).cost/7)
  assert.equal(price({...api,prices:[10,30,null],offpeak:null},{cache:99}).parts[0],316.8)
 })
 test('时间、额度边界和订阅月费',()=>{
@@ -112,7 +112,8 @@ test('DSH 缓存总量保持精度，工具回传与独立费用不重复计算'
  assert.equal(cost({zsearch:100,searches:1000,fetches:1000,customCalls:500}).fee,25)
  assert.equal(cost({searches:1000,months:3}).fee,15)
  assert.equal(cost({}).cached,99000000)
- assert.equal(estimate(s,items).length,33)
+ assert.equal(estimate({...s,benchmarks:0},items).length,33)
+ assert.equal(estimate(s,items).filter(x=>x.q?.estimate).length,20)
  const scan=readParams('?scene=ocr&searches=1000')
  assert.equal(estimate(scan,items,tools)[0].fee,5)
 })
@@ -128,23 +129,24 @@ const compare=changes=>{
  return compareCosts(s,estimate(s,items,tools))
 }
 test('小米同模型可以按缓存、输出和夜间用量复算月包，周期与汇率不影响临界点',()=>{
- const a=compare({})
+ const legacy=opts=>compare({cache:40,...opts})
+ const a=legacy({})
  assert.ok(a.matched)
  assert.equal(a.plan.used,2770944000)
  assert.equal(a.plan.cost,39)
  assert.ok(Math.abs(a.api.cost-27.70944)<1e-7)
  assert.equal(Math.ceil(a.parity),43)
  assert.equal(Math.floor(a.capacity),44)
- const b=compare({months:12,rate:6,currency:'USD',night:100})
+ const b=legacy({months:12,rate:6,currency:'USD',night:100})
  assert.equal(b.plan.cost,78)
  assert.equal(b.plan.used,a.plan.used*0.8)
  assert.ok(Math.abs(b.parity-a.parity)<1e-7)
- assert.equal(compare({asks:43}).difference>0,true)
- assert.equal(compare({asks:44}).plan.reason,'')
- const over=compare({asks:45})
+ assert.equal(legacy({asks:43}).difference>0,true)
+ assert.equal(legacy({asks:44}).plan.reason,'')
+ const over=legacy({asks:45})
  assert.ok(over.plan.reason)
  assert.ok(Math.abs(over.api.cost-over.mixedCost-2)<1e-7)
- const pro=compare({compareApi:'mi2',comparePlan:'miplan1'})
+ const pro=legacy({compareApi:'mi2',comparePlan:'miplan1'})
  assert.equal(pro.plan.used,19008000*300+12672000*2.5+4224000*600)
  assert.ok(pro.matched)
 })
@@ -191,8 +193,8 @@ test('订阅统一分类，动态限额不冒充已覆盖的 API 用量',()=>{
  const all=estimate(defaults,items)
  assert.equal(all.filter(x=>x.kind==='sub').length,58)
  assert.equal(all.filter(x=>x.kind==='api').length,21)
- assert.equal(compare({comparePlan:'opro1'}).plan.uncertain,true)
- assert.equal(compare({comparePlan:'kim3'}).capacity,null)
+ assert.equal(compare({benchmarks:0,comparePlan:'opro1'}).plan.uncertain,true)
+ assert.equal(compare({benchmarks:0,comparePlan:'kim3'}).capacity,null)
  assert.ok(estimate({...defaults,...preset('chat')},items).every(x=>['api','dynamic'].includes(x.type||x.kind)))
 })
 test('智谱周额按 30 天折算，滚动额度、缓存、活动和工具独立计算',()=>{
@@ -244,11 +246,11 @@ test('自动核验区分月付与优惠，额度异常不得静默更新',()=>{
 import {isChatGPT,combinedBill,businessBill,ocrSpend,grants} from '../site/chatgpt.mjs'
 const db=JSON.parse(readFileSync(new URL('../site/prices.json',import.meta.url)))
 test('ChatGPT 六个个人档和两种团队席位保留动态限额，免费档不作为保证够用的最低价',()=>{
- const plans=estimate(defaults,items).filter(isChatGPT)
+ const plans=estimate({...defaults,benchmarks:0},items).filter(isChatGPT)
  assert.equal(plans.length,8)
  assert.equal(plans.filter(x=>x.source!=='obiz').length,6)
  assert.ok(plans.every(x=>x.uncertain))
- const free=compare({comparePlan:'free0'})
+ const free=compare({benchmarks:0,comparePlan:'free0'})
  assert.equal(free.plan.cost,0)
  assert.equal(free.capacity,null)
  assert.equal(free.plan.q.terms,'限量开放')
@@ -301,7 +303,7 @@ test('完整账期才采用预付，逐月比较不受影响',()=>{
  assert.equal(readParams('?months=6&prepay=1').prepay,1)
 })
 test('同一用量比较每个档位，价格换算、工具费、超额与 API 对比一致',()=>{
- const state={...defaults,asks:45,searches:1000,months:12,prepay:1}
+ const state={...defaults,cache:40,asks:45,searches:1000,months:12,prepay:1}
  const rows=tierRows(db,state,'mi1')
  const find=id=>rows.find(x=>x.id===id)
  assert.equal(rows.length,58)
@@ -377,7 +379,7 @@ test('按模型、时段和缓存比例反推，DSH 不重复计算缓存或工�
  const empty=mix({...s,hits:0,misses:0,generated:0})
  assert.ok(Number.isFinite(empty.out))
  const rows=tierRows(db,{...s,months:12,prepay:1,currency:'USD'},'ds1','mi2','glm3')
- assert.deepEqual([...new Set(rows.filter(tokenPlan).map(x=>x.model).filter(Boolean))].sort(),['ds1','glm3','mi2'])
+ assert.deepEqual([...new Set(rows.filter(tokenPlan).map(x=>x.model).filter(Boolean))].sort(),['anth8','ds1','gem12','glm3','gpt3','gpt5','km1','mi2'])
  const go=rows.find(x=>x.id==='go0')
  near(tokenEstimate(go,s,items).fee,go.bill.monthly)
 })
@@ -388,7 +390,7 @@ test('账单样本按相同用法外推，未提供时不虚构 Token 或同模�
  const known=tokenCase('atp0',{sampleCredits:3.18,sampleTokens:49716})
  near(known.tokens,unknown.used*49716/3.18)
  assert.equal(known.apiUnit,null)
- assert.equal(tokenCase('plus14'),null)
+ assert.equal(tokenCase('plus14',{benchmarks:0}),null)
  assert.equal(tokenCase('tx11'),null)
 })
 test('分享参数保留周月模式、小数比例和样本，越界输入回退',()=>{
@@ -530,11 +532,11 @@ test('周用量同时检查月上限与短时峰值，仅用一周不按持续�
  assert.equal(burst.fits,false)
 })
 test('动态档位未校准不推荐，Kimi 按月、Claude 按周倍率、Codex 付费积分分开',()=>{
- const plain=cross({comparePlan:'plus14'})
+ const plain=cross({comparePlan:'plus14',benchmarks:0})
  assert.equal(plain.q.result.tokens,null)
  assert.equal(plain.rows.length,0)
  const samples=setSample('pro16:1000000:30,plus14:1000000:10','kim0',1000000,2)
- const s=readParams(new URLSearchParams({samples,entry:2,week:1,fill:50,comparePlan:'plus14'}))
+ const s=readParams(new URLSearchParams({samples,benchmarks:0,entry:2,week:1,fill:50,comparePlan:'plus14'}))
  const {q,find}=cross(s)
  near(q.result.tokens,5e6)
  near(find('plus14').peak.pct,50)
@@ -579,4 +581,95 @@ test('Google 美区横表和 Claude 历史模型表按明确的型号与列名�
  const row=(name,n)=>name+' 5.5 Prompt caching Read $0.20 / MTok Write $5 / MTok Input $'+n+' / MTok Output $20 / MTok '
  const data='Opus 5.5 pricing note. Prompt caching pricing reflects 5-minute TTL. '+row('Haiku',1)+row('Opus',4)+row('Sonnet',2)
  assert.deepEqual(parse('anth',data),[[1,20,.2],[2,20,.2],[4,20,.2]])
+})
+
+test('开发预设按输入 Token 统计，场景、手填、反算可分别调整',()=>{
+ for(const [level,pct] of [84.4,95.7,97.5].entries()){
+   const s=readParams('?scene=code&pace='+(level+1))
+   const {input,cached}=habitUsage(s)
+   near(cached/input,pct/100)
+   near(mix({...s,entry:2}).hit,pct/100)
+   near(mix({...s,entry:2,customMix:1,hitPct:99.6}).hit,.996)
+ }
+ near(mix(readParams('?entry=1&scene=code&pace=3&rawHit=85.22')).hit,.8522)
+ assert.deepEqual(directUsage({...defaults,split:1}),directUsage(defaults))
+})
+test('18 档个人动态额度可反算，按相同负载回代，团队席位单列',()=>{
+ const ids=['free0','chatgo0','plus14','plus15','opro0','opro1','pro16','pro17','pro18',
+   'google0','google1','google2','google3','google4','kim0','kim1','kim2','kim3']
+ for(const comparePlan of ids){
+   const {q,find}=cross({comparePlan,fill:37,...profile('code')})
+   assert.ok(q.result.tokens>0&&Number.isFinite(q.result.tokens))
+   const row=find(comparePlan)
+   assert.ok(row.q.estimate.url.startsWith('https://'))
+   assert.ok(!row.seat&&row.fits)
+   near(row.windows.at(-1).pct,37)
+ }
+ assert.equal(cross({}).find('cteam0').seat,true)
+})
+test('按 API 等值加权估算，缓存改变可用量，5 小时限制可让周额度够用的套餐落选',()=>{
+ for(const [comparePlan,budget] of [['plus14',82],['plus15',988],['pro16',213],['pro17',785]]){
+   const s={comparePlan,week:1,fill:50,currency:'USD',customMix:1,outPct:1}
+   const cold=cross({...s,hitPct:0}).q
+   const warm=cross({...s,hitPct:98}).q
+   near(warm.selected.cost,budget/2)
+   near(cold.selected.cost,budget/2)
+   assert.ok(warm.result.tokens>cold.result.tokens)
+ }
+ const burst=cross({comparePlan:'plus14',week:1,fill:50,loadDays:1,loadHours:1}).find('plus14')
+ assert.ok(!burst.fits)
+ assert.equal(burst.peak.label,'5 小时')
+ near(burst.peak.pct,4100/13)
+})
+test('Gemini 与 Kimi 套用各自的模型扣量，纯缓存零费率不做无限外推',()=>{
+ const g={comparePlan:'google2',week:1,fill:100,customMix:1,hitPct:95,outPct:.5}
+ near(cross(g).q.result.tokens,656e6)
+ near(cross({...g,compareApi:'gem10'}).q.result.tokens,656e6/8)
+ near(cross({...g,comparePlan:'google0'}).q.result.tokens,13.66e6)
+ const k={comparePlan:'kim2',fill:100,customMix:1,hitPct:0,outPct:0}
+ near(cross(k).q.result.tokens,1e6*1250/8.5)
+ near(cross({...k,compareApi:'km2'}).q.result.tokens,1e6*1250/17)
+ near(cross({...k,outPct:100}).q.result.tokens,1e6*1250/82)
+ assert.equal(cross({...k,hitPct:100}).q.result.tokens,null)
+ assert.ok(!cross({...k,comparePlan:'plus14',hitPct:100}).find('kim2').fits)
+})
+test('手填覆盖、恢复基准与关闭社区估值影响推荐，分享保留模型选择',()=>{
+ const s=readParams('?entry=2&comparePlan=chatgo0&fill=50&altGemini=gem10&altKimi=km2&altClaude=anth9')
+ const sample=setSample('','free0',500000,100)
+ const first=state=>cross(state).rows.find(x=>x.fits&&!x.seat)
+ assert.equal(first(s).item.id,'free0')
+ assert.equal(first({...s,samples:sample}).item.id,'google0')
+ assert.equal(first({...s,samples:setSample(sample,'free0',0,0)}).item.id,'free0')
+ const {find}=cross(s)
+ assert.equal(find('google2').q.model,'gem10')
+ assert.equal(find('kim1').q.model,'km2')
+ assert.equal(find('kim0').q.model,'km1')
+ assert.equal(find('pro16').q.model,'anth9')
+ const personal=cross({...s,comparePlan:'free0',samples:sample,benchmarks:0})
+ near(personal.q.result.tokens,250000)
+ assert.equal(personal.find('google0').fits,false)
+})
+test('主表和套餐表为同品牌预估沿用已选模型，受限档回退到可用型号',()=>{
+ const s=readParams('?entry=0&pace=2&comparePlan=plus14&compareApi=gpt6')
+ for(const rows of [estimate(s,items),tierRows(db,s,'ds0')]){
+   assert.equal(rows.find(x=>x.id==='opro0').model,'gpt6')
+   assert.equal(rows.find(x=>x.id==='free0').model,'gpt3')
+ }
+})
+test('习惯与手填页、套餐表和同量排行按一致的窗口与单位检查动态额度',()=>{
+ for(const s of [readParams('?scene=code&pace=2&days=17&hours=4'),readParams('?entry=1&rawTotal=456000000&rawHit=97.5&months=3')]){
+   const {input,cached,output}=s.entry?directUsage(s):habitUsage(s)
+   const quote={row:{q:{}},input,hit:cached/input,out:output/(input+output),result:{tokens:input+output}}
+   const alternatives=sameLoad(s,db,quote)
+   const all=estimate(s,items)
+   const tiers=tierRows(db,s,'ds0')
+   for(const row of alternatives.filter(x=>x.q.estimate&&!x.seat)){
+     const primary=all.find(x=>x.id===row.item.id)
+     const catalog=tiers.find(x=>x.id===row.item.id)
+     assert.equal(!primary.reason,row.fits,row.item.id)
+     assert.equal(catalog.fits,row.fits,row.item.id)
+     near(primary.used,row.used)
+     near(catalog.used,row.used)
+   }
+ }
 })
